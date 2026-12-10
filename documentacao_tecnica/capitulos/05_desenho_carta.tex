@@ -1,0 +1,182 @@
+\chapter{Como a carta é desenhada}
+\label{cap:desenho}
+
+Toda a carta ``vazia'' é construída pelo método \fn{SmithChartView.draw_chart}.
+Ele é chamado na criação do widget, ao clicar em \textbf{Zc}, ao clicar em
+\textbf{Resetar} e no passo 1 do toco duplo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figuras/carta_vazia.png}
+  \caption{A carta estática gerada por \fn{draw_chart} (exportada pelo próprio programa).}
+  \label{fig:carta_vazia}
+\end{figure}
+
+\section{Visão geral de \texttt{draw\_chart}}
+
+\begin{enumerate}
+  \item \fn{_clear_all}: remove todos os itens e grupos; zera \code{last_gamma} e \code{last_z}.
+  \item Círculo externo ($|\Gamma|=1$) e ponto verde no centro.
+  \item Grade de \textbf{resistência} constante (círculos) e de \textbf{reatância} constante (arcos), finas e grossas.
+  \item Rótulos amarelos de $r$ (sobre o eixo) e de $x$ (perto da borda).
+  \item Eixo horizontal azul.
+  \item Anéis externos: ângulo de $\Gamma$ (vermelho), ângulo de $\tau$ (azul), separadores e marcas.
+  \item Anel de comprimento de onda ($\lambda$): roxo (rumo ao gerador) e verde (rumo à carga).
+  \item Réguas lineares embaixo (\fn{_draw_linear_scales}).
+  \item Define o enquadramento base (\fn{_capture_base_range}), aplica o zoom e
+        reescala os textos imediatamente.
+\end{enumerate}
+
+\section{Camadas (\texttt{zValue})}
+No PyQtGraph, itens com \code{zValue} maior ficam por cima. O código usa:
+\begin{center}\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+\textbf{zValue} & \textbf{O que fica nessa camada} \\
+\midrule
+$-5$ & Região proibida hachurada (toco duplo) \\
+1 & Grade fina (linhas secundárias) \\
+2 & Grade grossa (linhas principais) \\
+3--5 & Eixo, marcas dos anéis, círculo externo, separadores, réguas \\
+5--8 & Desenhos das ferramentas (pontos, retas, círculos de SWR\ldots) \\
+6 & Rótulos de texto \\
+8--10 & Guias verticais, retas e rótulos da ferramenta de ângulo (sempre por cima) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A grade de resistência e reatância}
+\label{sec:grade}
+
+\begin{lstlisting}
+r_values_major = [0, 0.1, 0.2, ..., 1, 1.2, ..., 2, 3, 4, 5, 10, 20, 50]
+x_range = np.linspace(-50, 50, 4000)
+r_major_segments = []
+for r in r_values_major:
+    z = r + 1j * x_range              # 4000 impedancias com o mesmo r
+    gamma = sm.gamma_from_z(z)        # todas convertidas de uma vez
+    r_major_segments.append((np.real(gamma), np.imag(gamma)))
+self._add_multi_curve(r_major_segments, color='black', width=0.8, zvalue=2)
+\end{lstlisting}
+
+\begin{itemize}
+  \item Um \textbf{círculo de $r$ constante} é a imagem da reta vertical
+        $\{r + jx : x\in[-50,50]\}$. Por isso basta fixar $r$, variar $x$ e converter.
+  \item Um \textbf{arco de $x$ constante} é a imagem da semirreta
+        $\{r + jx : r\in[0,50]\}$; é desenhado para $+x$ e $-x$.
+  \item Existem listas \emph{major} (linhas mais grossas, $0{,}8$ px, com rótulo) e
+        \emph{minor} (finas, $0{,}3$ px, sem rótulo).
+  \item Como $x$ e $r$ vão só até 50, as curvas param um pouco antes de
+        $\Gamma=+1$, o que evita um emaranhado de linhas no ponto onde todos os círculos se encontram.
+\end{itemize}
+
+\subsection*{Posição dos rótulos}
+\begin{itemize}
+  \item \textbf{Rótulos de $r$}: no ponto $\Gamma(r + j0)$, logo acima do eixo real, com fundo amarelo.
+  \item \textbf{Rótulos de $x$}: a função interna \code{_label_position_for_reactance}
+        testa $r = 0{,}05; 0{,}1; 0{,}2; \ldots$ e pega o primeiro ponto do arco
+        com $|\Gamma|<0{,}99$ (perto da borda, mas dentro). O rótulo vai no
+        raio $\max(0{,}95,\ |\Gamma|+0{,}02)$, no ângulo desse ponto.
+\end{itemize}
+
+\section{Anéis externos de ângulo}
+
+Fora do círculo unitário existem anéis concêntricos com raios fixos:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Raio} & \textbf{Elemento} & \textbf{Detalhe} \\
+\midrule
+1,03 & Rótulos vermelhos $\angle\Gamma$ & de $-180^\circ$ a $170^\circ$, a cada $10^\circ$ \\
+1,053--1,067 & Marcas laranja & a cada $2^\circ$ \\
+1,06 & Círculo laranja tracejado & separador \\
+1,09 & Rótulos azuis $\angle\tau$ & ângulo do coeficiente de transmissão \\
+1,12 & Círculo preto & separador \\
+$\approx$1,15 & Rótulos verdes ($\lambda$ rumo à carga) & a cada $0{,}01\lambda$ \\
+1,18 & Círculo roxo tracejado + marcas & a cada $0{,}002\lambda$ \\
+1,21 & Rótulos roxos ($\lambda$ rumo ao gerador) & a cada $0{,}01\lambda$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Por que o ângulo de $\tau$ é a metade do ângulo de $\Gamma$}
+O coeficiente de transmissão é $\tau = 1+\Gamma$. Na borda, $\Gamma = e^{j\phi}$, e
+\[
+\tau = 1 + e^{j\phi} = e^{j\phi/2}\left(e^{-j\phi/2} + e^{j\phi/2}\right) = 2\cos(\phi/2)\,e^{j\phi/2}
+\;\Rightarrow\; \angle\tau = \phi/2.
+\]
+O código calcula numericamente \code{np.angle(1 + gamma)} para cada rótulo.
+
+\subsection*{Rotação tangencial dos textos}
+Para que os rótulos acompanhem o círculo (como numa carta impressa) sem ficarem
+de cabeça para baixo, a função interna \code{_tangential_rotation} soma $90^\circ$
+ao ângulo radial (deixando o texto tangente) e depois ``dobra'' o resultado para o
+intervalo $(-90^\circ, 90^\circ]$, somando ou subtraindo $180^\circ$.
+
+\section{Anel de comprimento de onda}
+\label{sec:anel_lambda}
+
+\begin{itemize}
+  \item \textbf{Roxo, ``rumo ao gerador''}: o valor $f$ (em $\lambda$) fica no ângulo
+        $\pi - 4\pi f$. Começa em $0{,}00\lambda$ no lado \textbf{esquerdo}
+        ($\Gamma=-1$, curto-circuito) e cresce no sentido \textbf{horário}. Uma
+        volta inteira é $0{,}5\lambda$.
+  \item \textbf{Verde, ``rumo à carga''}: ângulo $\pi + 4\pi f$, crescendo no sentido anti-horário.
+\end{itemize}
+Com essa escala, um deslocamento de $d$ ao longo da linha é lido diretamente
+como a diferença entre duas leituras, a mesma convenção de $720^\circ$ por
+$\lambda$ da \S\ref{sec:rotacao}. Note que o ponto $\Gamma=+1$ (lado direito) corresponde
+a $0{,}25\lambda$ nessa escala.
+
+\section{Réguas lineares (parâmetros radiais)}
+\label{sec:reguas}
+
+As quatro fileiras abaixo da carta são desenhadas por \fn{_draw_linear_scales}
+com a ajuda de \fn{_tick_row}:
+
+\begin{lstlisting}
+def _tick_row(self, y_base, values_major, values_minor, x_of_value, direction, ...):
+    # marcas menores (tracejadas, sem rotulo)
+    minor_segments = [([x_of_value(v)]*2, [y_base, y_base + direction*tick_h_minor])
+                      for v in values_minor]
+    # marcas maiores (com rotulo acima ou abaixo, conforme direction = +1/-1)
+    for v in values_major:
+        x = x_of_value(v)
+        ...
+        self._add_text(x, y_txt, label, ...)
+\end{lstlisting}
+
+A ideia é: cada régua é uma escala de $|\Gamma|$ (de 0 no centro até 1 nas
+pontas). Para marcar o valor ``SWR = 3'', calcula-se o $|\Gamma|$ correspondente
+($0{,}5$) e coloca-se a marca em $x = -0{,}5$. A função que faz essa conversão é
+passada como argumento (\code{x_of_value}); são exatamente as inversas da tabela
+da \S\ref{sec:radiais}. Por exemplo:
+\begin{lstlisting}
+self._tick_row(y_swr, swr_values, swr_minor_values,
+               lambda swr: -sm.gamma_mag_from_swr(swr), +1, ...)
+\end{lstlisting}
+
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Fileira} & \textbf{$y$} & \textbf{Esquerda (acima / abaixo)} & \textbf{Direita (acima / abaixo)} \\
+\midrule
+1 & $-1{,}36$ & SWR / dBS & ATTEN. (dB) / S.W.R. LOSS COEFF. \\
+2 & $-1{,}52$ & RETURN LOSS / REFL. COEFF. P & RFL. LOSS / S.W. PEAK \\
+3 & $-1{,}68$ & RFL. COEFF. E ou I / -- & TRANSM. COEFF. P / -- \\
+4 & $-1{,}76$ & \multicolumn{2}{l}{TRANSM. COEFF. E ou I (régua única de 0 a 2)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Uma linha vertical central com seta e o texto ``CENTER'' marca $|\Gamma|=0$. Os
+símbolos ``$\infty$'' marcam as pontas onde a grandeza diverge ($|\Gamma|=1$).
+
+\section{Enquadramento inicial}
+\fn{_capture_base_range} fixa a área visível com zoom 100\%:
+$x\in[-1{,}27;\ 1{,}27]$ e $y\in[y_{\text{régua 4}} - 0{,}08;\ 1{,}27] = [-1{,}84;\ 1{,}27]$.
+O limite de 1,27 deixa visíveis os rótulos roxos do anel de comprimento de onda,
+que ficam no raio 1,21 (uma versão anterior usava 1,15 e cortava os rótulos do
+topo). A proporção é travada em 1:1 (\code{setAspectLocked(True)}), para que os
+círculos não virem elipses quando a janela muda de formato.

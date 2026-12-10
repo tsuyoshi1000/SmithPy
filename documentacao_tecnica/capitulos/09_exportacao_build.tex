@@ -1,0 +1,130 @@
+\chapter{Exportação de imagens e distribuição}
+\label{cap:build}
+
+\section{Exportação (\texttt{smith\_export.py})}
+\label{sec:export}
+
+A imagem exportada é uma \textbf{composição} de três partes lado a lado:
+painel de controles, carta e legenda de cores (esta só existe na exportação).
+O botão Salvar chama
+\fn{save_figure(canvas, parent, panel)}, onde \code{panel} vem de
+\fn{MainWindow._export_panel}: o widget do painel e o retângulo que vai do
+primeiro ao último grupo visível de \code{_export_widgets} (sem a barra de
+botões do topo nem o espaço vazio do fim).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/exportacao.png}
+  \caption{Imagem gerada pelo botão Salvar com Zc, $\Gamma$, SWR, Yc, Zent e o toco
+  simples em paralelo plotados (reduzida; o arquivo original tem 4500\,px de largura).
+  A legenda à direita lista só o que está desenhado na carta.}
+  \label{fig:exportacao}
+\end{figure}
+
+\subsection*{As três partes}
+\begin{description}[style=nextline]
+  \item[Painel] Desenhado pelo próprio Qt com \code{QWidget.render(painter, ...)},
+    que respeita a escala do \code{QPainter}: o texto sai nítido em qualquer resolução.
+  \item[Carta] \fn{_chart_content_rect} exporta a carta uma vez em tamanho de tela e
+    acha a caixa do desenho (pixels não brancos), para descartar as margens brancas
+    que sobram quando a janela é larga.
+  \item[Legenda] \fn{_draw_legend} desenha duas seções: ``Elementos plotados''
+    (\fn{SmithChartView.legend_entries}) e ``Escalas da carta''
+    (\code{STATIC_LEGEND}). Cada ferramenta registra, ao desenhar, o que cada
+    cor representa com \fn{_legend(group_id, tipo, cor, descrição)}; o registro
+    fica no próprio \fn{DeletableGroup}, então some quando o desenho é
+    substituído, apagado ou a carta é redesenhada. As descrições são quebradas em
+    linhas por \fn{_wrap} e desenhadas linha a linha: a quebra automática do Qt
+    decidia diferente ao medir e ao desenhar no SVG.
+\end{description}
+
+\fn{_Layout} calcula as posições em unidades lógicas (pixels de tela): a altura
+é a maior entre o painel, a legenda e 900\,px; a carta ocupa essa altura, com a
+largura dada pela proporção do recorte.
+
+\subsection*{Formatos}
+\begin{description}[style=nextline]
+  \item[PNG, JPEG, TIFF, BMP, PDF] \fn{_save_raster_or_pdf}: a composição é
+    desenhada num \code{QImage} de 4500\,px de largura, com \code{painter.scale}.
+    A carta passa pelo \code{ImageExporter} do PyQtGraph já na escala final, porque
+    ele engrossa as linhas na mesma proporção (desenhar a cena direto deixaria linhas
+    de 1\,px). O \code{QImage} vira um array RGBA e vai para uma
+    \code{matplotlib.figure.Figure} de $(\text{largura}/450,\ \text{altura}/450)$
+    polegadas a 450 DPI, gravada com \code{fig.savefig}.
+  \item[SVG] \fn{_save_svg}: o mesmo layout desenhado num \code{QSvgGenerator}
+    (vetorial). A carta é desenhada com \code{QGraphicsView.render} a partir do
+    recorte em coordenadas da tela do widget. O antigo caminho,
+    \code{pg.exporters.SVGExporter}, falha com esta carta e deixou de ser usado.
+\end{description}
+
+\begin{ideia}
+O PDF contém uma \textbf{imagem} de alta resolução, não desenho vetorial (o
+manual do usuário já diz isso). Para gravá-lo, o matplotlib importa
+\code{matplotlib.backends.backend_pdf} só na hora, por um import dinâmico; por
+isso o \arq{SmithPy.spec} declara esse módulo em \code{hiddenimports}, e ele não
+pode entrar nos \code{excludes}. Sem isso, salvar em PDF funcionaria rodando
+\texttt{python main.py}, mas falharia no \texttt{.exe}.
+\end{ideia}
+
+\section{O executável: PyInstaller (\texttt{SmithPy.spec})}
+
+O \texttt{.spec} é um script Python lido pelo PyInstaller. Os blocos principais:
+
+\begin{description}[style=nextline]
+  \item[\code{collect_all('numpy' / 'skrf' / 'pyqtgraph')}] Coleta \emph{todos}
+    os submódulos, binários e dados desses pacotes. A análise automática de
+    imports às vezes perde módulos carregados dinamicamente (o PyQtGraph faz
+    isso com seus exportadores, por exemplo).
+  \item[\code{datas=[('manual','manual'), ('images','images')]}] Copia as
+    pastas de PDFs e imagens para dentro do pacote (\code{_internal/manual},
+    \code{_internal/images}). É por isso que \fn{_base_dir} usa \code{sys._MEIPASS}.
+  \item[\code{hiddenimports}] Garante \code{PySide6.QtPdf} e \code{QtPdfWidgets}
+    (usados pela Ajuda), \code{PySide6.QtSvg} (logos vetoriais e exportação SVG)
+    e \code{matplotlib.backends.backend_pdf} (exportação em PDF).
+  \item[\code{excludes}] Remove módulos grandes não usados (WebEngine, QML,
+    Multimedia, 3D, Network, backends Tk/Wx/GTK/PS/SVG do matplotlib, tkinter)
+    para reduzir o tamanho.
+  \item[\code{Splash(...)}] Tela de carregamento com \texttt{images/background.png}.
+  \item[\code{EXE(..., console=False, icon='images/app_icon.ico', upx=False)}] Sem janela
+    de console, com ícone próprio e sem compressão UPX (que costuma gerar falsos
+    positivos de antivírus).
+  \item[\code{COLLECT(...)}] Modo \textbf{pasta} (\emph{onedir}): gera
+    \texttt{dist/SmithPy/SmithPy.exe} + \texttt{dist/SmithPy/\_internal/}. Abre mais
+    rápido que o modo arquivo único.
+\end{description}
+
+\section{O script de build (\texttt{build.bat})}
+
+\begin{enumerate}
+  \item Entra na pasta do projeto (\texttt{cd /d "\%\textasciitilde dp0"}).
+  \item Cria a \texttt{venv} se não existir e a ativa.
+  \item Atualiza o pip e instala \arq{requirements.txt} + \code{pyinstaller}.
+  \item Roda \arq{clean\_build.ps1}: apaga \texttt{build/} e \texttt{dist/} com até 5
+        tentativas, esperando 2\,s entre elas, porque o OneDrive às vezes prende
+        os arquivos logo após sincronizar.
+  \item \code{pyinstaller SmithPy.spec}. Se falhar, mostra a dica sobre pausar o OneDrive.
+  \item Procura o \texttt{ISCC.exe} do Inno Setup 6 ou 7 em \texttt{Program Files}
+        e, se encontrar, compila \arq{installer.iss}.
+\end{enumerate}
+
+\section{O instalador (\texttt{installer.iss})}
+\begin{itemize}
+  \item Nome SmithPy, versão 1.0, editor ``UFPA -- Faculdade de Engenharia Elétrica e Biomédica''.
+  \item Instala em \texttt{\{autopf\}\textbackslash SmithPy} sem pedir administrador
+        (\code{PrivilegesRequired=lowest}, ou seja, na pasta do usuário quando não é admin).
+  \item Apenas 64 bits; idioma português do Brasil; compressão LZMA2.
+  \item Copia \texttt{dist/SmithPy/*} inteiro; cria atalhos no menu Iniciar e,
+        opcionalmente, na Área de Trabalho; oferece abrir o programa ao final.
+  \item Saída: \texttt{installer\_output/SmithPy\_Setup.exe}.
+\end{itemize}
+
+\section{O manual da Ajuda}
+Cada tópico da Ajuda é um PDF separado. Em \texttt{manual/latex/}:
+\begin{itemize}
+  \item \texttt{preamble.tex}: pacotes comuns;
+  \item \texttt{<capitulo>.tex}: conteúdo de cada capítulo;
+  \item \texttt{topico\_<capitulo>.tex}: documento autônomo que inclui só aquele
+        capítulo e é compilado com \code{latexmk};
+  \item o PDF resultante é copiado manualmente para \texttt{manual/<capitulo>.pdf}
+        com o nome esperado pela lista \code{HelpDialog.TOPICS}.
+\end{itemize}

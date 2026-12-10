@@ -1,0 +1,126 @@
+\chapter{Impedância e Admitância}
+
+\section{Visão Geral}
+
+O grupo \textbf{Impedância}, localizado no topo do painel de controles, é o ponto de partida para a maioria das operações realizadas sobre a Carta de Smith. Nele o usuário informa a impedância característica da linha e a impedância da carga, e a partir desses valores o programa calcula e plota a impedância normalizada, o coeficiente de reflexão $\Gamma$, a admitância normalizada e a Taxa de Onda Estacionária (SWR).
+
+\section{Campos de Entrada}
+
+\begin{itemize}
+    \item \textbf{Z\textsubscript{0}}: impedância característica da linha de transmissão, em ohms ($\Omega$). Deve ser um valor real e positivo;
+    \item \textbf{R\textsubscript{L}}: parte real da impedância de carga (resistência), em ohms. Não pode ser negativa;
+    \item \textbf{X\textsubscript{L}}: parte imaginária da impedância de carga (reatância), em ohms. Pode ser \textbf{positiva} (carga indutiva) ou \textbf{negativa} (carga capacitiva).
+\end{itemize}
+
+Caso algum valor inválido seja informado (Z\textsubscript{0} $\leq 0$ ou R\textsubscript{L} $< 0$), o programa exibe um pop-up de aviso e a operação não é realizada.
+
+\subsection*{Botão de Alternância ($\rightleftarrows$): Entrada por Admitância}
+Ao lado dos campos de entrada, o botão $\rightleftarrows$ alterna a forma como a carga é informada:
+\begin{itemize}
+    \item \textbf{Desativado} (padrão): os campos representam impedância ($Z_0$, $R_L$, $X_L$);
+    \item \textbf{Ativado}: os mesmos três campos passam a representar admitância ($Y_0$, $G_L$, $B_L$, em siemens), e o botão \textbf{Zc} calcula a impedância normalizada equivalente a partir delas:
+\[
+y_L = \frac{G_L + jB_L}{Y_0}, \qquad z_L = \frac{1}{y_L}
+\]
+\end{itemize}
+Os rótulos dos campos e as dicas de contexto (\textit{tooltips}) mudam automaticamente conforme o modo selecionado. O resultado plotado na carta e exibido no painel de resultados é sempre a impedância/admitância normalizada equivalente, independentemente do modo de entrada escolhido.
+
+\section{Impedância Normalizada}
+
+A impedância de carga normalizada é calculada por:
+\[
+z_L = \frac{R_L + jX_L}{Z_0}
+\]
+
+A partir de $z_L$, o coeficiente de reflexão é obtido por:
+\[
+\Gamma = \frac{z_L - 1}{z_L + 1}
+\]
+
+\subsection*{Botão \textbf{Zc}}
+Ao clicar no botão \textbf{Zc}, o programa:
+\begin{enumerate}
+    \item Plota o ponto da impedância normalizada $z_L$ sobre a Carta de Smith (marcador azul $\Gamma_L$);
+    \item Exibe, no painel \textit{Impedância / Admitância (Normalizadas)}, os valores calculados de $Z_c$ (impedância normalizada) e $Y_c$ (admitância normalizada, $Y_c = 1/Z_c$).
+\end{enumerate}
+
+\section{Admitância Normalizada}
+
+\subsection*{Botão \textbf{Yc}}
+O botão \textbf{Yc} calcula a admitância normalizada a partir da impedância plotada anteriormente:
+\[
+y_c = \frac{1}{z_L}
+\]
+
+Sobre o diagrama, o ponto de admitância é plotado na posição diametralmente oposta ao ponto de impedância (rotação de $180^\circ$), pois:
+\[
+\Gamma_y = -\Gamma_z
+\]
+
+Essa propriedade é a base do método gráfico de conversão entre impedância e admitância na Carta de Smith: o ponto de admitância está sempre sobre a mesma circunferência de SWR que o ponto de impedância, espelhado pelo centro do diagrama.
+
+\section{Coeficiente de Reflexão ($\Gamma$)}
+
+\subsection*{Botão \textbf{$\Gamma$}}
+O botão \textbf{$\Gamma$} desenha o vetor do coeficiente de reflexão: um segmento contínuo da origem até o ponto $\Gamma_L$ plotado, seguido de uma extensão tracejada que atravessa a borda do diagrama e vai até o anel externo da escala de comprimentos de onda. Ao longo dessa extensão é possível ler o ângulo $\angle\Gamma$ na escala de ângulos e a posição da carga, em $\lambda$, na escala de comprimentos de onda.
+
+Os resultados são exibidos no painel \textbf{Coeficiente de Reflexão}:
+\begin{itemize}
+    \item $|\Gamma|$: módulo do coeficiente de reflexão;
+    \item $\angle\Gamma$: ângulo do coeficiente de reflexão, em graus.
+\end{itemize}
+
+\section{Taxa de Onda Estacionária (SWR)}
+
+\subsection*{Botão \textbf{SWR}}
+O botão \textbf{SWR} traça, em torno do centro do diagrama, a circunferência de SWR correspondente ao módulo $|\Gamma|$ do último ponto plotado:
+\[
+\text{SWR} = \frac{1 + |\Gamma|}{1 - |\Gamma|}, \qquad |\Gamma| < 1
+\]
+
+O valor numérico do SWR é exibido como o último item do painel \textbf{Coeficiente de Reflexão}, junto a $|\Gamma|$ e $\angle\Gamma$.
+
+\section{Leitura da Impedância sob o Cursor (z)}
+
+Ao lado dos botões \textbf{Zc}, \textbf{$\Gamma$}, \textbf{SWR} e \textbf{Yc} fica o indicador \textbf{z}. Ele mostra, em tempo real, a impedância normalizada do ponto da carta sobre o qual está o cursor do mouse. Não é preciso clicar em nada: basta mover o mouse sobre o diagrama e o valor é atualizado a cada movimento, no formato
+\[
+z = r \pm jx,
+\]
+com três casas decimais, em que $r$ é a resistência normalizada e $x$ é a reatância normalizada daquele ponto. O sinal indica o tipo de reatância: positivo na metade superior da carta (indutiva) e negativo na metade inferior (capacitiva).
+
+\subsection*{Como o valor é calculado}
+Cada ponto do diagrama corresponde a um coeficiente de reflexão $\Gamma = u + jv$, em que $u$ é a posição horizontal e $v$ é a posição vertical do cursor. O centro da carta é $\Gamma = 0$ e a borda externa é $|\Gamma| = 1$. O programa lê essa posição e aplica a relação inversa da usada pelo botão \textbf{Zc}:
+\[
+z = \frac{1+\Gamma}{1-\Gamma}.
+\]
+O resultado é o mesmo que se obtém ao ler uma carta impressa, identificando o círculo de resistência e o arco de reatância que passam pelo ponto, mas sem a imprecisão de interpolar entre as linhas da grade.
+
+\subsection*{Exemplos de leitura}
+\begin{itemize}
+    \item No centro da carta, o indicador mostra \texttt{z = 1.000 + j0.000}, ou seja, a impedância casada ($Z = Z_0$);
+    \item Com $Z_0 = 100\,\Omega$ e $Z_L = 40 + j30\,\Omega$, ao passar o mouse sobre o ponto azul plotado pelo \textbf{Zc}, o indicador mostra valores próximos de \texttt{z = 0.400 + j0.300};
+    \item Sobre o eixo horizontal, a reatância é nula e o indicador mostra praticamente só a parte resistiva, por exemplo algo próximo de \texttt{z = 2.000 + j0.000} no ponto em que o eixo cruza o círculo $r = 2$.
+\end{itemize}
+
+\subsection*{Quando o indicador mostra ``z = —''}
+O indicador exibe ``z = —'' quando o cursor está sobre a borda externa da carta ou fora dela ($|\Gamma| \geq 1$), como sobre os anéis de ângulo e de comprimento de onda ou sobre as réguas da parte inferior. Nessas regiões não existe impedância passiva correspondente. O mesmo texto aparece ao abrir o programa e depois de usar o botão \textbf{Resetar}. Quando o mouse sai da área da carta, o indicador mantém o último valor lido.
+
+\subsection*{Observações}
+\begin{itemize}
+    \item O valor é sempre \textbf{normalizado}. Para obter a impedância em ohms, multiplique pelo valor de $Z_0$: $Z = z \cdot Z_0$;
+    \item O indicador funciona com qualquer nível de zoom e de deslocamento da carta e não depende de nenhum ponto ter sido plotado antes;
+    \item \textbf{Leitura como admitância}: o rótulo exibido é sempre \textbf{z}, mas a conta é a mesma usada para ler admitâncias na Carta de Smith. Ao examinar pontos do plano de admitância, como o ponto plotado pelo botão \textbf{Yc} ou os pontos dos casamentos por toco em paralelo e por toco duplo, o valor exibido deve ser interpretado como a admitância normalizada $y = g + jb$ daquele ponto;
+    \item A posição do mouse é limitada pela resolução da tela, e por isso o valor lido sobre um ponto plotado pode diferir um pouco nas últimas casas decimais. Para leituras mais finas, aumente o zoom ou consulte os painéis de resultado, cujos valores são calculados diretamente.
+\end{itemize}
+
+\section{Fluxo de Uso Recomendado}
+
+\begin{enumerate}
+    \item Informe Z\textsubscript{0}, R\textsubscript{L} e X\textsubscript{L} e clique em \textbf{Zc} para plotar a impedância de carga normalizada;
+    \item Clique em \textbf{$\Gamma$} para visualizar o vetor do coeficiente de reflexão;
+    \item Clique em \textbf{SWR} para traçar o círculo de taxa de onda estacionária;
+    \item Clique em \textbf{Yc} para obter o ponto de admitância correspondente, útil em projetos de casamento de impedância por toco;
+    \item Passe o mouse sobre a carta para ler, no indicador \textbf{z}, a impedância normalizada de qualquer ponto, por exemplo para conferir o ponto plotado ou explorar a região ao redor dele.
+\end{enumerate}
+
+Esses resultados servem de base para as demais funcionalidades do programa, como o cálculo de impedância de entrada ao longo de uma linha de transmissão e o projeto de casadores por toco simples ou duplo, descritos nos próximos capítulos.

@@ -1,0 +1,100 @@
+\chapter{Ferramentas}
+
+\section{Visão Geral}
+
+Na barra superior da janela ficam as ferramentas de uso geral, que funcionam independentemente do tópico (Impedância, Linha de Transmissão, etc.) que estiver sendo trabalhado no momento, nesta ordem: \textbf{Resetar} ($\circlearrowleft$), \textbf{Ângulo} ($\angle$), \textbf{Apagar} (X), \textbf{Ajuda} (?), \textbf{Tela Cheia} e \textbf{Salvar} (ícone de disquete).
+
+\section{Resetar ($\circlearrowleft$)}
+
+O botão \textbf{Resetar} limpa a Carta de Smith e devolve o programa ao estado inicial em um único clique: remove todos os pontos, retas, círculos e espirais plotados, esconde os painéis de resultado, desliga as ferramentas de \textbf{Ângulo}, \textbf{Apagar} e \textbf{Parâmetros} (caso estejam ativas) e volta o zoom para 100\%. Se o procedimento de \textbf{Toco Duplo} estiver em andamento, ele também é reiniciado (passo zero).
+
+Use este botão sempre que quiser começar um novo cálculo do zero, sem precisar reclicar em \textbf{Zc} apenas para "limpar a tela", nem navegar pelos passos do \textbf{Toco Duplo} (\textbf{$\blacktriangleleft$ Voltar}/\textbf{Avançar $\blacktriangleright$}) só para atualizar os dados de entrada.
+
+\section{Ângulo ($\angle$)}
+
+A ferramenta de ângulo permite medir visualmente o ângulo e o comprimento elétrico entre dois pontos quaisquer da Carta de Smith, sem depender de nenhum cálculo de impedância previamente plotado. É útil para inspecionar rapidamente a relação angular entre dois pontos de interesse, ou para conferir manualmente resultados obtidos em outras partes do programa.
+
+\subsection*{Retas de Referência e Alvo}
+Ao ativar a ferramenta, duas retas surgem a partir do centro da carta, estendendo-se além do seu limite externo:
+\begin{itemize}
+    \item \textbf{Referência}: reta na cor \textit{indigo};
+    \item \textbf{Alvo}: reta na cor \textit{vermelha}.
+\end{itemize}
+Cada reta exibe seu nome, na respectiva cor, próximo à ponta. Essa nomeação deixa explícito qual reta serve de referência (ponto de partida) e qual é o alvo (ponto de chegada) no cálculo do ângulo.
+
+\subsection*{Arrastando as Retas}
+Ambas as retas podem ser giradas livremente: posicione o cursor sobre uma delas (próximo à linha, em qualquer ponto) e arraste com o botão esquerdo do mouse pressionado. A reta acompanha o cursor em tempo real, e o ângulo/comprimento exibidos no painel são recalculados a cada movimento.
+
+\subsection*{Sentido de Medição}
+Um botão de alternância, \textbf{Sentido: Gerador} / \textbf{Sentido: Carga}, define como o ângulo entre as retas é calculado, sempre partindo da \textbf{Referência} em direção ao \textbf{Alvo}:
+\begin{itemize}
+    \item \textbf{Sentido Gerador}: o ângulo é medido exclusivamente no \textbf{sentido horário}, da Referência para o Alvo (mesma convenção usada no restante do programa para deslocamentos em direção ao gerador, como no cálculo de Zent);
+    \item \textbf{Sentido Carga}: o ângulo é medido exclusivamente no \textbf{sentido anti-horário}, da Referência para o Alvo (deslocamento em direção à carga).
+\end{itemize}
+Como a medição é direcional (e não apenas a menor distância angular entre as duas retas), o resultado pode variar entre $0^\circ$ e $360^\circ$ dependendo do sentido escolhido e de qual reta está em qual posição.
+
+\subsection*{Resultados Exibidos}
+O painel \textbf{Ângulo entre Retas} mostra:
+\begin{itemize}
+    \item $\angle$ (Referência $\rightarrow$ Alvo): o ângulo medido entre as retas, no sentido selecionado, em graus;
+    \item \textbf{Comprimento ($\ell/\lambda$)}: o mesmo ângulo convertido para comprimento elétrico normalizado:
+\[
+\frac{\ell}{\lambda} = \frac{\angle(\text{Referência}\rightarrow\text{Alvo})}{720^\circ}
+\]
+\end{itemize}
+
+\subsection*{Fluxo de Uso}
+\begin{enumerate}
+    \item Clique no botão \textbf{$\angle$} para ativar a ferramenta: duas retas (Referência e Alvo) aparecem em ângulos padrão;
+    \item Arraste cada reta até a posição angular desejada;
+    \item Escolha o sentido de medição (\textbf{Gerador} ou \textbf{Carga}) conforme a direção física que deseja avaliar;
+    \item Leia o ângulo e o comprimento elétrico no painel \textbf{Ângulo entre Retas};
+    \item Clique novamente no botão \textbf{$\angle$} para desativar a ferramenta e remover as retas.
+\end{enumerate}
+
+\section{Apagar (X)}
+
+A ferramenta \textbf{Apagar} ativa um modo de remoção de elementos desenhados sobre a Carta de Smith. Com o botão ativado, clique sobre qualquer linha, círculo ou ponto plotado anteriormente (vetores de $\Gamma$, círculos de SWR, retas de toco, espirais de perdas, pontos de $Z_c$, $Y_c$, $Z_{\text{ent}}$, etc.) para removê-lo do diagrama. O clique não precisa ser exato: basta estar a poucos pixels do elemento. Cada clique remove o desenho inteiro de uma ferramenta, por exemplo o ponto de $Y_c$ junto com a sua reta.
+
+Apagar o ponto da carga ($Z_c$) remove apenas o desenho: a carga continua valendo, e as demais ferramentas ($\Gamma$, SWR, Zent etc.) seguem funcionando com ela. Para trocar de carga, use novamente o botão \textbf{Zc}. A carta de fundo (círculos de resistência e reatância, escalas) não pode ser apagada.
+
+Clique novamente no botão \textbf{Apagar} para desativar o modo de remoção e voltar à interação normal com a carta.
+
+\section{Deslocamento e Zoom}
+
+Diferentemente das demais ferramentas desta seção, \textbf{deslocar} (\textit{pan}) e dar \textbf{zoom} na carta não exigem ativar nenhum botão: essas ações ficam disponíveis o tempo todo, inclusive com as ferramentas \textbf{Ângulo} ou \textbf{Apagar} ativas. Com o \textbf{Ângulo} ativo, um arraste que começa sobre uma das retas gira essa reta, e um arraste em qualquer outro lugar desloca a carta. Com o \textbf{Apagar} ativo, um clique simples apaga o elemento sob o cursor, e arrastar continua deslocando a carta.
+
+\begin{itemize}
+    \item \textbf{Deslocar}: clique com o botão \textbf{esquerdo} do mouse sobre a carta e arraste, sem soltar, para deslocar a área visível;
+    \item \textbf{Zoom pela roda do mouse}: gire a roda sobre a carta para ampliar ou reduzir o zoom em torno do ponto onde o cursor está posicionado;
+    \item \textbf{Zoom pelo botão direito}: clique com o botão \textbf{direito} do mouse e arraste para cima ou para baixo para ampliar ou reduzir o zoom;
+    \item \textbf{Zoom pelo controle deslizante}: o controle \textbf{Zoom} (grupo \textbf{Linha de Transmissão}) também altera o nível de zoom, mantendo o enquadramento atual (sem recentralizar a carta).
+\end{itemize}
+
+Todas essas formas de zoom ficam sincronizadas entre si e com o controle deslizante \textbf{Zoom}. O nível mínimo é travado em 100\%, ou seja, não é possível afastar o zoom além da vista padrão da carta.
+
+\section{Salvar}
+
+A ferramenta \textbf{Salvar} gera um arquivo de imagem com todo o estado atual do trabalho, organizado em três partes lado a lado:
+
+\begin{enumerate}
+    \item \textbf{Painel de controles}, à esquerda: todos os campos de entrada com os valores digitados e todos os painéis de resultado que estiverem visíveis, como Impedância/Admitância, Coeficiente de Reflexão, Linha de Transmissão e os resultados dos casamentos por toco. A barra de botões do topo não entra na imagem;
+    \item \textbf{Carta de Smith}, no centro, exatamente como está sendo exibida, com todos os pontos, retas, círculos e espirais plotados;
+    \item \textbf{Legenda de cores}, à direita, que existe somente na imagem exportada. Ela é dividida em duas partes:
+    \begin{itemize}
+        \item \textbf{Elementos plotados}: explica o que cada cor e cada estilo de traço representa na carta. Aparecem apenas os elementos que estão desenhados no momento da exportação, de modo que um elemento apagado com a ferramenta \textbf{Apagar} também sai da legenda;
+        \item \textbf{Escalas da carta}: explica as escalas fixas, como os rótulos de $r$ e $x$, os ângulos de $\Gamma$ e de $\tau$ e as duas escalas de comprimento de onda.
+    \end{itemize}
+\end{enumerate}
+
+Ao clicar, uma janela permite escolher o nome, o local e o formato do arquivo, entre:
+
+\begin{itemize}
+    \item \textbf{PNG, JPEG, TIFF ou BMP}: imagem em alta resolução (4500 pixels de largura, 450 DPI);
+    \item \textbf{PDF}: documento PDF contendo a mesma imagem em alta resolução;
+    \item \textbf{SVG}: formato vetorial, que pode ser ampliado sem perda de qualidade. Os textos ficam como texto no arquivo, por isso o computador que abrir o SVG precisa ter as fontes usadas pelo programa, que já vêm instaladas no Windows.
+\end{itemize}
+
+A carta aparece sobre fundo branco e o restante da imagem usa o mesmo fundo claro da janela do programa, o que garante boa legibilidade ao imprimir ou inserir a imagem em documentos e relatórios.
+
+\textbf{Recomendação:} antes de salvar, ajuste o controle deslizante de \textbf{Zoom} (no grupo \textbf{Linha de Transmissão}) para \textbf{100\%}. Como a imagem exportada captura exatamente a área visível no momento, salvar com um nível de zoom maior pode cortar partes importantes da carta (como as escalas auxiliares na borda inferior) que ficam fora da área visível quando ampliada.

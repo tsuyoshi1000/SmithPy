@@ -1,0 +1,136 @@
+\chapter{Introdução e mapa do projeto}
+\label{cap:intro}
+
+\section{O que é o SmithPy}
+
+O \textbf{SmithPy} é um programa de desktop, escrito em Python, que desenha uma
+\textbf{Carta de Smith interativa} e executa sobre ela as operações clássicas de
+linhas de transmissão: plotar uma impedância de carga, obter o coeficiente de
+reflexão $\Gamma$, traçar o círculo de SWR, achar a admitância, deslocar-se ao
+longo da linha (impedância de entrada), localizar máximos e mínimos de tensão,
+analisar linhas com perdas e projetar casadores por \textbf{toco simples} e
+\textbf{toco duplo}.
+
+Este documento explica \emph{como o código foi construído e por que ele funciona}.
+Ele foi escrito para quem precisa retomar o projeto sem o contexto original:
+cada parte do código é ligada à teoria que a justifica e às bibliotecas que a
+implementam.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/janela_principal.png}
+  \caption{Janela principal do SmithPy após clicar em \textbf{Zc}, \textbf{$\Gamma$}
+  e \textbf{SWR} com os valores padrão ($Z_0=100\,\Omega$, $Z_L=40+j30\,\Omega$).
+  À esquerda, o painel de controles; à direita, a carta (imagem gerada pelo
+  próprio código).}
+  \label{fig:janela}
+\end{figure}
+
+\section{Como ler este documento}
+
+\begin{description}[style=nextline,leftmargin=1.2cm]
+  \item[Capítulo~\ref{cap:bibliotecas} -- Bibliotecas]
+    O que cada biblioteca externa faz e onde ela entra no código.
+  \item[Capítulo~\ref{cap:arquitetura} -- Arquitetura]
+    Como os arquivos se dividem, como o programa inicia e como a janela
+    ``conversa'' com a carta.
+  \item[Capítulo~\ref{cap:matematica} -- Matemática]
+    Toda a teoria usada, com deduções: $\Gamma$, círculos da carta, admitância,
+    rotação na linha, SWR, escalas radiais, linha com perdas, interseção de
+    círculos, toco simples e toco duplo.
+  \item[Capítulo~\ref{cap:desenho} -- Desenho da carta]
+    Como a carta estática (círculos, rótulos, anéis de ângulo e de $\lambda$,
+    réguas inferiores) é construída.
+  \item[Capítulo~\ref{cap:ferramentas} -- Ferramentas]
+    Botão por botão: o que acontece no código quando o usuário clica.
+  \item[Capítulo~\ref{cap:interacao} -- Interação e desempenho]
+    Zoom, arraste, modo apagar, ferramenta de ângulo e as otimizações de
+    desempenho.
+  \item[Capítulo~\ref{cap:interface} -- Interface]
+    Como a janela é montada (layouts, estilos, validações, ajuda, tela inicial).
+  \item[Capítulo~\ref{cap:build} -- Exportação e distribuição]
+    Exportação de imagens, geração do executável e do instalador.
+  \item[Capítulo~\ref{cap:observacoes} -- Pontos de atenção]
+    Inconsistências e bugs encontrados durante a análise, e como cada um foi corrigido.
+  \item[Apêndices]
+    Referência rápida de todas as funções e um glossário.
+\end{description}
+
+\subsection*{Convenções de notação}
+\begin{itemize}
+  \item Letras \textbf{maiúsculas} ($Z_L$, $Y_L$, $Z_0$) são valores em ohms/siemens;
+        letras \textbf{minúsculas} ($z$, $y$, $r$, $x$, $g$, $b$) são valores
+        \textbf{normalizados} (divididos por $Z_0$ ou $Y_0$).
+  \item $\Gamma = u + jv$ é o coeficiente de reflexão; na tela, a coordenada
+        horizontal do gráfico é $u=\operatorname{Re}\Gamma$ e a vertical é
+        $v=\operatorname{Im}\Gamma$. O círculo externo da carta é $|\Gamma|=1$.
+  \item $\ell/\lambda$ é um comprimento de linha medido em comprimentos de onda.
+  \item Nomes de arquivos aparecem como \arq{smith\_math.py}; nomes de funções e
+        métodos como \fn{gamma_from_z}.
+\end{itemize}
+
+\subsection*{Exemplo que acompanha o documento}
+Para que as fórmulas não fiquem abstratas, quase todas as seções usam
+o \textbf{mesmo exemplo}: os valores que já vêm preenchidos na interface.
+
+\begin{exemplo}[Exemplo-guia (valores padrão da interface)]
+\begin{itemize}
+  \item Impedância: $Z_0 = 100\,\Omega$, $Z_L = 40 + j30\,\Omega$;
+  \item Linha: $u = 0{,}6$, $\ell = 30$\,m, $f = 2$\,MHz, campo $\ell/\lambda = 0{,}6$;
+  \item Toco duplo: $Y_0 = 50$, $Y_L = 40 + j25$, $d_1 = 0$, $d_2 = 0{,}4\lambda$.
+\end{itemize}
+Todos os números exibidos nos exemplos foram \textbf{calculados executando o
+próprio código do projeto}, e não à mão.
+\end{exemplo}
+
+\section{Estrutura de arquivos}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small\ttfamily, every node/.style={anchor=west}]
+  \node (r) at (0,0) {TESTE/};
+  \node at (0.5,-0.55) {main.py \textrm{\quad--- janelas, painel de controles, ajuda (ponto de entrada)}};
+  \node at (0.5,-1.05) {smith\_canvas.py \textrm{\quad--- a carta: desenho e todas as ferramentas}};
+  \node at (0.5,-1.55) {smith\_math.py \textrm{\quad--- matemática de RF pura (sem interface)}};
+  \node at (0.5,-2.05) {smith\_items.py \textrm{\quad--- peças gráficas e a ViewBox customizada}};
+  \node at (0.5,-2.55) {smith\_export.py \textrm{\quad--- salvar a carta como imagem}};
+  \node at (0.5,-3.05) {versao\_antiga/main\_backup.py \textrm{\quad--- versão antiga (matplotlib), não é usada}};
+  \node at (0.5,-3.55) {requirements.txt \textrm{\quad--- dependências Python}};
+  \node at (0.5,-4.05) {SmithPy.spec, build.bat, clean\_build.ps1, installer.iss \textrm{\quad--- build}};
+  \node at (0.5,-4.55) {images/ \textrm{\quad--- ícone, fundo, logos, figuras dos tocos}};
+  \node at (0.5,-5.05) {manual/ \textrm{\quad--- PDFs da Ajuda + fontes LaTeX em manual/latex/}};
+  \node at (0.5,-5.55) {build/, dist/, installer\_output/ \textrm{\quad--- saídas geradas (não editar)}};
+  \node at (0.5,-6.05) {venv/ \textrm{\quad--- ambiente virtual Python}};
+  \node at (0.5,-6.55) {documentacao\_tecnica/ \textrm{\quad--- este documento}};
+  \draw[black!40] (0.25,-0.25) -- (0.25,-6.55);
+\end{tikzpicture}
+\caption{Organização da pasta do projeto.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lrX@{}}
+\toprule
+\textbf{Arquivo} & \textbf{Linhas} & \textbf{Responsabilidade} \\
+\midrule
+\arq{main.py}          & $\approx$1750 & Classes \fn{StartWindow} (tela de abertura), \fn{MainWindow} (janela principal) e \fn{HelpDialog} (ajuda em PDF). Lê e valida entradas, chama a carta e exibe resultados. \\
+\arq{smith\_canvas.py} & $\approx$1450 & Classe \fn{SmithChartView}: desenha a carta estática e implementa todas as ferramentas (\fn{plot_impedance}, \fn{plot_swr}, toco simples, toco duplo, etc.), zoom, eventos de mouse e o registro da legenda de cores da exportação. \\
+\arq{smith\_math.py}   & $\approx$250  & Funções matemáticas puras: conversões $\Gamma\leftrightarrow z$, SWR, dB, linha com perdas, interseção de círculos, região proibida. Não importa nada de interface. \\
+\arq{smith\_items.py}  & $\approx$250  & Itens gráficos reutilizáveis (texto com fundo, setas, círculo hachurado), grupos apagáveis, teste de clique sobre curvas e a \fn{SmithViewBox}. \\
+\arq{smith\_export.py} & $\approx$360  & Diálogo ``Salvar como'' e exportação para PNG/JPEG/TIFF/BMP/PDF/SVG de uma imagem composta: painel de controles, carta e legenda de cores. \\
+\bottomrule
+\end{tabularx}
+\caption{Os cinco módulos Python do programa.}
+\end{table}
+
+\begin{ideia}[Um pouco de história: por que existe um \texttt{main\_backup.py}]
+A primeira versão do programa era um único arquivo (\arq{main\_backup.py}, com
+cerca de 4000 linhas) que desenhava a carta com \textbf{matplotlib}. Ela foi
+reescrita e dividida em módulos, e o desenho passou para o \textbf{PyQtGraph},
+que é muito mais rápido para zoom e arraste interativos. Os comentários do
+código atual ainda citam a versão antiga (``equivalente ao \code{ax.text} do
+matplotlib'', ``mesmos nomes de antes''). O backup não é importado por nenhum
+outro arquivo e fica guardado na subpasta \texttt{versao\_antiga/}, fora do
+caminho do programa.
+\end{ideia}

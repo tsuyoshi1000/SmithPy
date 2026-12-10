@@ -1,0 +1,56 @@
+\chapter{Linha de Transmissão com Perdas}
+
+\section{Visão Geral}
+
+O grupo \textbf{Coeficiente de Reflexão} (LT com Perdas) permite visualizar como o coeficiente de reflexão $\Gamma$ se comporta conforme se afasta da carga em direção ao gerador, ao longo de uma linha de transmissão \textbf{com perdas}, na qual a amplitude de $\Gamma$ diminui exponencialmente com a distância percorrida. Diferentemente da linha sem perdas (capítulo anterior), onde o ponto $\Gamma$ percorre uma circunferência de raio constante, aqui o percurso é uma \textbf{espiral} que converge para o centro do diagrama, à medida que as reflexões são atenuadas.
+
+Assim como o grupo \textbf{Linha de Transmissão}, esta funcionalidade depende de um ponto de impedância já plotado no grupo \textbf{Impedância} (botão \textbf{Zc}), pois a espiral parte do coeficiente de reflexão $\Gamma_L$ da carga.
+
+\section{Modelo Matemático}
+
+Para uma linha com constante de propagação $\gamma = \alpha + j\beta$, o coeficiente de reflexão a uma distância $z$ da carga (medida em direção ao gerador) é dado por:
+\[
+\Gamma(z) = \Gamma_L \, e^{-2(\alpha + j\beta)z} = \Gamma_L \, e^{-2\alpha z}\, e^{-j2\beta z}
+\]
+
+O termo $e^{-2\alpha z}$ reduz progressivamente o módulo de $\Gamma$ (atenuação), enquanto o termo $e^{-j2\beta z}$ gira sua fase, da mesma forma que na linha sem perdas. O resultado, plotado sobre a Carta de Smith, é uma espiral logarítmica que se inicia em $\Gamma_L$ e converge para a origem (impedância casada) à medida que $z$ aumenta.
+
+\section{Campos de Entrada}
+
+\begin{itemize}
+    \item \textbf{z}: comprimento da seção de linha analisada, em metros. Não pode ser negativo. É limitado a um máximo de \textbf{100 m}: valores maiores disparam um pop-up de aviso e o cálculo é realizado com $z = 100$ m;
+    \item \textbf{$\alpha$}: constante de atenuação da linha, em Np/m (nepers por metro). Não pode ser negativa;
+    \item \textbf{$\beta$}: constante de fase da linha, em rad/m. Não pode ser negativa.
+\end{itemize}
+
+\section{Botão $\Gamma$(z) perdas}
+
+Ao clicar no botão, o programa:
+\begin{enumerate}
+    \item Calcula a espiral $\Gamma(z)$ para $z$ variando de $0$ até o valor informado, com um número de pontos ajustado automaticamente conforme a fase total percorrida ($2\beta z$), garantindo uma curva suave mesmo para valores grandes de $\beta$;
+    \item Desenha a espiral em vermelho sobre a carta, com um marcador no ponto final $\Gamma(z)$;
+    \item Exibe, no painel \textbf{$\Gamma$(z) com Perdas}, os valores de $z$, $\alpha$, $\beta$, além do módulo e ângulo de $\Gamma_L$ (início da espiral) e de $\Gamma(z)$ (ponto final).
+\end{enumerate}
+
+\subsection*{Discretização da Curva}
+O número de pontos da espiral é calculado a partir da fase total percorrida, $\Delta\phi = 2\beta z$, de forma a manter aproximadamente 150 pontos por revolução completa em torno do diagrama:
+\[
+N_{\text{pontos}} = \min\!\left(8000,\ \max\!\left(200,\ \left\lfloor \frac{\Delta\phi}{2\pi}\times 150 \right\rfloor + 200\right)\right)
+\]
+Essa adaptação evita que a curva apareça discretizada (em "facetas") quando $\beta$ é grande, situação em que a espiral percorre muitas revoluções em um comprimento $z$ relativamente pequeno.
+
+\section{Interpretação dos Resultados}
+
+\begin{itemize}
+    \item Quanto maior $\alpha$, mais rapidamente a espiral converge para o centro (impedância mais próxima da característica da linha, $Z_0$);
+    \item Se $\alpha = 0$ (linha sem perdas), a espiral degenera na circunferência de SWR constante, equivalente ao percurso analisado no grupo \textbf{Linha de Transmissão};
+    \item O módulo final $|\Gamma(z)|$ é sempre menor ou igual a $|\Gamma_L|$, refletindo a dissipação de energia ao longo da linha.
+\end{itemize}
+
+\section{Fluxo de Uso Recomendado}
+
+\begin{enumerate}
+    \item Plote a impedância de carga no grupo \textbf{Impedância} (botão \textbf{Zc});
+    \item Informe o comprimento $z$, a atenuação $\alpha$ e a constante de fase $\beta$ da linha;
+    \item Clique em \textbf{$\Gamma$(z) perdas} para visualizar a espiral de atenuação e os valores numéricos de $\Gamma$ no início e no final do trecho analisado.
+\end{enumerate}

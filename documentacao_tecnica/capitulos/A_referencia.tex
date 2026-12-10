@@ -1,0 +1,126 @@
+\chapter{Referência rápida de funções}
+\label{ap:referencia}
+
+Lista de todas as funções e métodos, por arquivo, com uma linha de descrição.
+
+\newcommand{\reftab}[1]{%
+  \begin{longtable}{@{}p{6.4cm}p{8.6cm}@{}}
+  \toprule \textbf{Função / método} & \textbf{O que faz} \\ \midrule \endhead
+  #1
+  \bottomrule
+  \end{longtable}}
+
+\section{\texttt{smith\_math.py}}
+\reftab{
+\fn{_match_shape} & Devolve escalar se a entrada era escalar (o scikit-rf sempre devolve array). \\
+\fn{gamma_from_z} & $\Gamma = (z-1)/(z+1)$ via scikit-rf. \\
+\fn{z_from_gamma} & $z = (1+\Gamma)/(1-\Gamma)$ via scikit-rf. \\
+\fn{y_from_z} & $1/z$ (não é usada atualmente). \\
+\fn{gamma_admittance_point} & $-\Gamma$ (ponto da admitância). \\
+\fn{swr_from_gamma} / \fn{gamma_mag_from_swr} & SWR $\leftrightarrow|\Gamma|$. \\
+\fn{db_from_magnitude} / \fn{magnitude_from_db} & $20\log_{10}$ e inversa. \\
+\fn{complex_magnitude} & $|z|$. \\
+\fn{return_loss_db} / \fn{gamma_mag_from_return_loss_db} & Return loss $\leftrightarrow|\Gamma|$. \\
+\fn{attenuation_db} / \fn{gamma_mag_from_attenuation_db} & ATTEN. $\leftrightarrow|\Gamma|$. \\
+\fn{dbs_from_swr} / \fn{swr_from_dbs} & SWR em dB $\leftrightarrow$ SWR. \\
+\fn{swr_loss_coefficient} / \fn{gamma_mag_from_swr_loss_coefficient} & S.W.R. loss coeff. $\leftrightarrow|\Gamma|$. \\
+\fn{reflection_coefficient_power} / \fn{gamma_mag_from_reflection_coefficient_power} & $|\Gamma|^2\leftrightarrow|\Gamma|$. \\
+\fn{transmission_coefficient_power} & $1-|\Gamma|^2$. \\
+\fn{rfl_loss_db} & $-10\log_{10}(1-|\Gamma|^2)$. \\
+\fn{sw_peak_constant_p} & $\sqrt{\text{SWR}}$. \\
+\fn{transmission_coefficient_ei} & $|1+\Gamma|$. \\
+\fn{rotate_gamma_towards_generator} / \fn{_load} & Gira $\Gamma$ por $\mp4\pi\,\ell/\lambda$. \\
+\fn{lossy_line_gamma} & $\Gamma_L e^{-2(\alpha+j\beta)z}$ para um array de $z$. \\
+\fn{circle_intersections} & Interseção de dois círculos (0, 1 ou 2 pontos complexos). \\
+\fn{gamma_of_susceptance} / \fn{gamma_of_reactance} & Ponto da borda para $y=jb$ ou $z=jx$. \\
+\fn{clockwise_angle_diff} & $(\text{de} - \text{para}) \bmod 360$. \\
+\fn{short_stub_length_from_susceptance} & Comprimento de toco em curto para susceptância $b$. \\
+\fn{double_stub_forbidden_region} & $(R_f,\ \text{centro},\ g_{crit})$ para um $\theta$. \\
+}
+
+\section{\texttt{smith\_items.py}}
+\reftab{
+\fn{RotatedTextItem} & Texto com fundo, âncora e rotação; \fn{set_text}, \fn{set_font_size}. \\
+\fn{direction_to_arrow_angle_deg} & Converte um vetor $(dx,dy)$ no ângulo esperado por \code{pg.ArrowItem} ($\operatorname{atan2}(dy,-dx)$). \\
+\fn{make_arrow} & Cria uma ponta de seta numa posição e ângulo. \\
+\fn{make_hatched_circle} & Círculo com hachura cruzada (região proibida). \\
+\fn{DeletableGroup} & Lista de itens com um id (unidade de apagar/substituir). \\
+\fn{curve_hit_test} & Clique a até 12\,px de uma curva? (projeção ponto-segmento). \\
+\fn{SmithViewBox} & ViewBox com ganchos de clique/arraste/zoom; \fn{wheelEvent}, \fn{mouseClickEvent}, \fn{mouseDragEvent}. \\
+}
+
+\section{\texttt{smith\_canvas.py} -- classe \texttt{SmithChartView}}
+\reftab{
+\fn{_fmt_complex} / \fn{_fmt_j} & (funções do módulo) Formatam números como $r \pm jx$ e $\pm jb$ nos textos do toco duplo. \\
+\code{__init__} & Configura ViewBox, estado, callbacks, timer de texto; chama \fn{draw_chart}. \\
+\fn{_add_item} / \fn{_new_group} & Adicionar item (e registrar no grupo) / criar grupo. \\
+\fn{_add_curve} / \fn{_add_multi_curve} & Uma polilinha / vários segmentos numa curva só (array \code{connect}). \\
+\fn{_legend} / \fn{legend_entries} & Registrar / listar o que cada cor plotada representa (legenda da exportação). \\
+\code{STATIC_LEGEND} & Itens fixos da legenda: escalas da carta (rótulos de $r$/$x$, $\angle\Gamma$, $\angle\tau$, escalas de $\lambda$). \\
+\fn{_add_point} / \fn{_add_text} & Marcador / rótulo. \\
+\fn{_remove_item} / \fn{_remove_group} / \fn{_clear_all} & Remoções. \\
+\fn{draw_chart} & Desenha a carta estática inteira. \\
+\fn{_tick_row} / \fn{_draw_linear_scales} & Uma fileira de marcas / as 4 réguas inferiores. \\
+\fn{_capture_base_range} / \fn{_apply_zoom} & Enquadramento base / aplicar zoom mantendo o centro. \\
+\fn{_get_text_scale}, \fn{_scaled_font_size}, \fn{_schedule_text_rescale}, \fn{_apply_text_rescale} & Reescala dos textos com o zoom, proporcional ao tamanho original de cada rótulo. \\
+\fn{_reset_results} & Zera todos os resultados \code{_res_*} (chamado por \fn{draw_chart}). \\
+\fn{set_zoom_factor} / \fn{_on_wheel_zoom} & Ponto único de mudança de zoom. \\
+\fn{format_smith_coordinates} / \fn{_on_mouse_moved} & ``z = \ldots'' sob o cursor. \\
+\fn{set_erase_mode_enabled} / \fn{_on_left_click} / \fn{_try_erase_at} & Modo apagar. \\
+\fn{set_vertical_tool_enabled}, \fn{clear_vertical_guides}, \fn{draw_vertical_guides_for_swr} & Ferramenta Parâmetros. \\
+\fn{set_angle_tool_enabled}, \fn{set_angle_direction}, \fn{_create_angle_lines}, \fn{_remove_angle_lines}, \fn{_redraw_angle_line}, \fn{_update_angle_result} & Ferramenta de ângulo. \\
+\fn{_on_drag_start} / \fn{_on_drag_move} / \fn{_on_drag_end} & Arraste das retas de ângulo. \\
+\fn{plot_impedance} & Zc. \\
+\fn{plot_swr} & Círculo de SWR. \\
+\fn{compute_vmax_vmin} & Vmáx/Vmín. \\
+\fn{compute_lambda} & $\lambda$, $\ell/\lambda$, graus (só calcula). \\
+\fn{plot_z_ent} & Zent. \\
+\fn{plot_lossy_reflection} & Espiral com perdas. \\
+\fn{plot_admittance} & Yc. \\
+\fn{advance} & Vetor $\Gamma$. \\
+\fn{_plot_single_stub} + 4 métodos \code{plot_toco_*} & Toco simples. \\
+\fn{_ds_direction_arrows} & Setas de sentido sobre um círculo. \\
+\fn{_clear_double_stub} / \fn{plot_double_stub_step} & Toco duplo: limpar / orquestrar passos. \\
+\fn{_ds_step1} \ldots{} \fn{_ds_step4} & Os quatro passos do toco duplo. \\
+}
+
+\section{\texttt{smith\_export.py}}
+\reftab{
+\fn{_qimage_to_rgba} & Converte um \code{QImage} em array NumPy RGBA. \\
+\fn{_export_chart} & Imagem da carta (\code{ImageExporter}) numa escala dada, com linhas proporcionais. \\
+\fn{_chart_content_rect} & Caixa do desenho da carta, sem as margens brancas. \\
+\fn{_font} & Fonte com tamanho em pixels (independe do DPI do arquivo). \\
+\fn{_draw_swatch} & Amostra de um item da legenda (ponto, ``x'', linha, tracejado, hachura, texto). \\
+\fn{_wrap} & Quebra uma descrição da legenda em linhas, palavra por palavra. \\
+\fn{_draw_legend} & Mede ou desenha a legenda de cores. \\
+\fn{_legend_sections} & Seções ``Elementos plotados'' e ``Escalas da carta''. \\
+\fn{_Layout} & Posições do painel, da carta e da legenda na imagem. \\
+\fn{_paint} & Desenha a composição completa num \code{QPainter}. \\
+\fn{_save_raster_or_pdf} & PNG/JPEG/TIFF/BMP/PDF: composição num \code{QImage} de 4500\,px, gravada via matplotlib a 450 DPI. \\
+\fn{_save_svg} & SVG: composição num \code{QSvgGenerator} (vetorial). \\
+\fn{save_figure} & Diálogo ``Salvar como'' + escolha do formato. \\
+}
+
+\section{\texttt{main.py}}
+\reftab{
+\fn{_base_dir} & Pasta de recursos (script ou executável). \\
+\fn{load_app_icon} & Carrega o ícone. \\
+\fn{HelpDialog} & Ajuda: \fn{_on_topic_selected}, \fn{_on_pdf_status_changed}. \\
+\fn{MainWindow.__init__} & Monta toda a janela. \\
+\fn{_exit_ds_mode} / \fn{reset_chart} & Sair do toco duplo / Resetar. \\
+\fn{toggle_impedance_mode} / \fn{toggle_ds_mode} & Botões $\rightleftarrows$. \\
+\fn{plot}, \fn{advance}, \fn{swr}, \fn{yc} & Botões Zc, $\Gamma$, SWR, Yc. \\
+\fn{calculate_lambda}, \fn{z_ent}, \fn{vmax_vmin} & Botões $\ell/\lambda$, Zent, Vmáx/Vmín. \\
+\fn{plot_lossy_gamma} & Botão $\Gamma(z)$ perdas. \\
+\fn{casar_toco} & Botão Casar Toco. \\
+\fn{ds_advance}, \fn{ds_back}, \fn{_run_ds_step} & Toco duplo. \\
+\fn{_update_res_imp}, \fn{_update_res_gamma}, \fn{_update_res_lt_lambda}, \fn{_update_res_zent}, \fn{_update_res_lt_swr}, \fn{_update_res_lt_vm}, \fn{_update_res_lossy}, \fn{_update_res_toco}, \fn{_update_res_ds} & Preencher painéis de resultado. \\
+\fn{_format_vm_positions} & Texto das posições de Vmáx/Vmín (até 3 valores; acima disso, primeiros, último e fórmula geral). \\
+\fn{_export_panel} & Trecho do painel de controles que entra na imagem exportada. \\
+\fn{_show_stub_image} / \fn{_hide_stub_image} / \fn{_hide_all_res_panels} & Imagem do toco e painéis. \\
+\fn{toggle_vertical_tool} / \fn{_update_reta_legend} & Parâmetros. \\
+\fn{toggle_erase_tool}, \fn{toggle_angle_tool}, \fn{toggle_angle_direction}, \fn{_update_angle_labels} & Apagar e Ângulo. \\
+\fn{on_zoom_changed} / \fn{_on_canvas_zoom_changed} & Zoom $\leftrightarrow$ slider. \\
+\fn{open_help_dialog}, \fn{toggle_fullscreen} & Ajuda, tela cheia. \\
+\fn{StartWindow} & Tela inicial: \fn{load_background}, \fn{resizeEvent}, \fn{_update_background_pixmap}, \fn{load_ufpa_logo}, \fn{load_itec_logo}, \fn{load_logo} (SVG ou PNG, usado para FEEB e GEDAE), \fn{_update_partner_logos} (escala os logos FEEB/GEDAE com a altura da janela), \fn{open_main_window}. \\
+}

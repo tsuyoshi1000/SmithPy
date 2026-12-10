@@ -1,0 +1,230 @@
+\chapter{As ferramentas, botão por botão}
+\label{cap:ferramentas}
+
+Para cada botão, este capítulo mostra a cadeia completa: o método chamado na
+\fn{MainWindow}, o pré-requisito, o método da carta, o que é desenhado e o que
+aparece no painel de resultados.
+
+\begin{ideia}[Regra geral: \texttt{\_exit\_ds\_mode}]
+Quase todo botão começa chamando \fn{_exit_ds_mode}: se o assistente de toco
+duplo estiver em andamento, seus desenhos são apagados e o passo volta a zero.
+Isso impede que o toco duplo (que usa a sua própria carga) se misture com as
+ferramentas que usam a carga do grupo Impedância.
+\end{ideia}
+
+% ---------------------------------------------------------------------
+\section{Grupo Impedância}
+
+\subsection{Botão Zc}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.plot} \\
+\textbf{Validação} & $Z_0>0$ (ou $Y_0>0$), $R_L\ge0$ (ou $G_L\ge0$), admitância não nula \\
+\textbf{Carta} & \fn{plot_impedance(Z0, RL, XL)}: redesenha a carta, calcula $z_L$ e $\Gamma_L$,
+                 guarda \code{last_z}/\code{last_gamma} e desenha um ponto \textbf{azul} (num grupo
+                 próprio, \code{zc}: pode ser apagado e entra na legenda da exportação) \\
+\textbf{Resultado} & \fn{_update_res_imp}: painel ``Impedância / Admitância'' com $Z_c$ e $Y_c=1/Z_c$.
+                 Se Parâmetros estiver ligado, refaz as guias e o painel de Parâmetros para a nova carga \\
+\end{tabularx}
+
+\textbf{Modo admitância ($\rightleftarrows$)}: \fn{toggle_impedance_mode} só troca os rótulos
+(Z\textsubscript{0}/R\textsubscript{L}/X\textsubscript{L} $\leftrightarrow$ Y\textsubscript{0}/G\textsubscript{L}/B\textsubscript{L})
+e as dicas, e liga a flag \code{impedance_admittance_mode}. Em \fn{plot}, quando a flag está
+ligada, a entrada é convertida: $y_L = (G_L+jB_L)/Y_0$, $z_L = 1/y_L$.
+
+\subsection{Botão $\Gamma$}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.advance} \\
+\textbf{Pré-requisito} & \code{last_gamma} (ter clicado em Zc) \\
+\textbf{Carta} & \fn{SmithChartView.advance}: reta \textbf{azul contínua} da origem até $\Gamma_L$ e
+                 reta \textbf{azul tracejada} de $\Gamma_L$ até o anel $\lambda$ (raio 1,18), no mesmo ângulo \\
+\textbf{Resultado} & \fn{_update_res_gamma}: $|\Gamma|$ e $\angle\Gamma$ (em $(-180^\circ,180^\circ]$) \\
+\end{tabularx}
+
+O prolongamento até o anel $\lambda$ permite ler na escala externa a posição
+``em comprimentos de onda'' da carga, como se faz com a régua na carta de papel.
+
+\subsection{Botão SWR}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.swr} \\
+\textbf{Carta} & \fn{plot_swr}: círculo \textbf{azul tracejado} de raio $|\Gamma_L|$ (800 pontos).
+                 Se a ferramenta Parâmetros estiver ligada, redesenha também as guias verticais \\
+\textbf{Resultado} & \fn{_update_res_lt_swr}: acrescenta ``SWR ='' ao painel do coeficiente de reflexão \\
+\end{tabularx}
+
+\subsection{Botão Yc}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.yc} \\
+\textbf{Carta} & \fn{plot_admittance}: ponto \textbf{magenta} em $-\Gamma_L$ e reta \textbf{roxa} da
+                 origem até o raio 1,18 na direção de $-\Gamma_L$ \\
+\textbf{Resultado} & \fn{_update_res_imp} (o mesmo painel do Zc) \\
+\end{tabularx}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figuras/impedancia_zent.png}
+  \caption{Zc (ponto azul), $\Gamma$ (reta azul), SWR (círculo tracejado), Yc
+  (ponto magenta e reta roxa) e Zent com $\ell/\lambda=0{,}1$ (ponto e reta
+  vermelhos, $72^\circ$ no sentido horário).}
+  \label{fig:zent}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Grupo Linha de Transmissão}
+
+\subsection{Botão $\ell/\lambda$}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.calculate_lambda} \\
+\textbf{Validação} & $0<u\le1$ ($u=1$: velocidade da luz), $\ell\ge0$, $f>0$ \\
+\textbf{Carta} & \fn{compute_lambda(u*3e8, l, f*1e6)}: só calcula $\lambda$, $\ell/\lambda$ e $\ell$ em graus (não desenha) \\
+\textbf{Resultado} & \fn{_update_res_lt_lambda} \\
+\end{tabularx}
+Essa ferramenta não depende de Zc e não preenche automaticamente o campo
+$\ell/\lambda$ de baixo: o usuário copia o valor se quiser usá-lo em Zent.
+
+\subsection{Botão Zent}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.z_ent} (valida $\ell/\lambda\ge0$) \\
+\textbf{Carta} & \fn{plot_z_ent}: gira $\Gamma_L$ por $720^\circ\cdot\ell/\lambda$ no sentido horário; ponto
+                 \textbf{vermelho} e reta vermelha da origem até o raio 1,18 \\
+\textbf{Resultado} & \fn{_update_res_zent}: $z_{ent}$, $|\Gamma|$ e $\angle\Gamma$ em $[0^\circ,360^\circ)$ \\
+\end{tabularx}
+
+\subsection{Botão Vmáx/Vmín}
+\fn{MainWindow.vmax_vmin} $\to$ \fn{compute_vmax_vmin}: não desenha nada; calcula as
+listas de cruzamentos (\S\ref{sec:swr}) e o painel mostra rotação total,
+ângulo inicial e, para Vmáx e Vmín, a quantidade e as posições (graus e $\lambda$,
+uma por linha). Com mais de 3 posições, mostra as 3 primeiras, a última e a
+fórmula geral $d_n = d_1 + (n-1)\cdot0{,}5\lambda$, para não travar com linhas longas.
+
+\subsection{Botão Parâmetros}
+\fn{toggle_vertical_tool} (botão liga/desliga) $\to$
+\fn{set_vertical_tool_enabled}. Ao ligar, se houver $\Gamma_L$, chama
+\fn{plot_swr}, que desenha o círculo de SWR e duas retas verticais
+\textbf{azul-celeste} tracejadas em $x=\pm|\Gamma|$, do eixo até a 3.ª régua. O
+painel ``Parâmetros Escalonados Radialmente'' (\fn{_update_reta_legend}) mostra as
+12 grandezas da \S\ref{sec:radiais}. Ao desligar, as retas são removidas. Com
+o botão ligado, um novo Zc refaz as retas e o painel para a nova carga
+(\fn{MainWindow.plot}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{figuras/ferramentas.png}
+  \caption{Parâmetros (guias verticais até as réguas) e a ferramenta de ângulo
+  (retas Referência e Alvo) ligadas ao mesmo tempo.}
+\end{figure}
+
+\subsection{Controle deslizante Zoom}
+\fn{on_zoom_changed(value)} $\to$ \fn{set_zoom_factor(value/100)}. Detalhes na \S\ref{sec:zoom}.
+
+% ---------------------------------------------------------------------
+\section{Grupo Toco Simples}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.casar_toco}: lê os dois \code{QComboBox} e escolhe um dos 4 métodos \\
+\textbf{Pré-requisito} & \code{last_gamma} \\
+\textbf{Carta} & \fn{_plot_single_stub}: círculo $r=1$ \textbf{laranja} tracejado; pontos A e B
+                 laranja (com retas tracejadas até a origem e rótulos); pontos ``x'' \textbf{ciano} do toco
+                 (com retas); ``x'' laranja no ponto de referência (curto/aberto) \\
+\textbf{Resultado} & \fn{_update_res_toco}: $D$, $L_t$ e $y_s$ (ou $z_s$) para A e B, mais a imagem
+                 \texttt{stub\_parallel.png} ou \texttt{stub\_series.png} \\
+\end{tabularx}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\linewidth, trim=0 420 0 0, clip]{figuras/toco_simples.png}
+  \caption{Toco em paralelo, curto-circuito, para o exemplo-guia (com SWR e Yc também plotados).}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Grupo Coeficiente de Reflexão -- LT com Perdas}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Janela} & \fn{MainWindow.plot_lossy_gamma}: valida $z,\alpha,\beta\ge0$; avisa se $z>100$\,m \\
+\textbf{Carta} & \fn{plot_lossy_reflection}: espiral \textbf{crimson} de $\Gamma_L$ até $\Gamma(z)$ e um ponto no final \\
+\textbf{Resultado} & \fn{_update_res_lossy}: $z$, $\alpha$, $\beta$, $\Gamma_L$, $\Gamma(z)$ e $z_{ent}(z)$ \\
+\end{tabularx}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\linewidth, trim=0 420 0 0, clip]{figuras/lt_perdas.png}
+  \caption{Espiral com $z=1$\,m, $\alpha=0{,}2$\,Np/m, $\beta=10$\,rad/m (valores
+  escolhidos para a espiral dar mais de uma volta).}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Grupo Toco Duplo (assistente de 4 passos)}
+
+O assistente é uma pequena \textbf{máquina de estados} na \fn{MainWindow}:
+
+\begin{center}
+\begin{tikzpicture}[st/.style={circle, draw=azulufpa, fill=azulclaro, thick, minimum size=0.9cm, font=\small}]
+  \foreach \i in {0,...,4} \node[st] (s\i) at (2.6*\i,0) {\i};
+  \foreach \i/\j in {0/1,1/2,2/3,3/4} {
+    \draw[seta] (s\i) to[bend left=25] node[above, font=\scriptsize]{Avançar} (s\j);
+    \draw[seta] (s\j) to[bend left=25] node[below, font=\scriptsize]{Voltar} (s\i);
+  }
+  \node[below=0.9cm of s2, font=\footnotesize, align=center] {Qualquer outra ferramenta, ou o botão Resetar, volta o estado para 0.};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \code{self.ds_step} guarda o passo (0 a \code{DS_MAX_STEP = 4}).
+  \item \fn{ds_advance} / \fn{ds_back} mudam o passo e chamam \fn{_run_ds_step}.
+  \item \fn{_run_ds_step} relê \emph{todos} os campos a cada clique (é possível mudar
+        $d_2$ e clicar em Avançar/Voltar para ver o efeito), valida, converte para
+        $y_L$ normalizada e, \textbf{só no passo 1}, limpa a carta inteira.
+  \item Chama \fn{plot_double_stub_step(step, yL, d1, d2)}, que redesenha
+        \emph{cumulativamente} os passos 1..\code{step}.
+  \item O botão Avançar é desabilitado no passo 4.
+  \item \fn{_update_res_ds} mostra o texto HTML do passo (\code{_ds_step_text}) e a figura \code{double_stub.png}.
+\end{itemize}
+
+O toco duplo \textbf{não usa} \code{last_gamma}: tem os seus próprios campos de carga
+($Y_0$, $G_L$, $B_L$ ou, com $\rightleftarrows$, $Z_0$, $R_L$, $X_L$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.49\linewidth, trim=0 420 0 0, clip]{figuras/toco_duplo_p1.png}\hfill
+  \includegraphics[width=0.49\linewidth, trim=0 420 0 0, clip]{figuras/toco_duplo_p4.png}
+  \caption{Toco duplo com os valores padrão. Esquerda, passo 1: círculo $g=1$
+  (vermelho), círculo rotacionado (azul-petróleo), região proibida hachurada e
+  $y_L$ (magenta). Direita, passo 4: círculo $g=g_L$ (azul), P1/P2, círculos de SWR
+  (laranja/violeta), P1$'$/P2$'$ e as retas dos 4 tocos.}
+\end{figure}
+
+\subsection*{Cores usadas no toco duplo}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Elemento & Cor \\
+\midrule
+Círculo $g=1$ (toco 2) & vermelho \\
+Círculo rotacionado (toco 1) & azul-petróleo (\textit{darkcyan}) \\
+Região proibida & vermelho hachurado \\
+$y_L$ no plano do toco 1 & magenta \\
+Círculo e arco de SWR da carga (se $d_1\ne0$) & rosa (\textit{deeppink}) \\
+Círculo $g=g_L$ e pontos P1, P2 & azul \\
+Círculos de SWR de P1/P2 & laranja escuro / violeta \\
+P1$'$, P2$'$ & verde-limão \\
+$Y_{s1}$(A), $Y_{s1}$(B), $Y_{s2}$(A), $Y_{s2}$(B) & vermelho, azul-real, rosa, verde-azulado \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Barra superior}
+
+\begin{longtable}{@{}p{2.6cm}p{4.2cm}p{8.2cm}@{}}
+\toprule
+\textbf{Botão} & \textbf{Método} & \textbf{O que faz} \\
+\midrule
+\endhead
+$\circlearrowleft$ Resetar & \fn{reset_chart} & Sai do toco duplo, esconde os painéis, \fn{draw_chart}, desliga Parâmetros/Apagar/Ângulo e volta o zoom para 100\%. \\
+$\angle$ Ângulo & \fn{toggle_angle_tool} & Cria/remove as retas Referência (índigo) e Alvo (vermelho) e mostra o painel ``Ângulo entre Retas'' (\S\ref{sec:angulo}). \\
+Sentido & \fn{toggle_angle_direction} & Alterna Gerador (horário) / Carga (anti-horário). \\
+X Apagar & \fn{toggle_erase_tool} & Liga o modo em que um clique sobre uma curva ou um ponto apaga o seu grupo (\S\ref{sec:apagar}). \\
+? Ajuda & \fn{open_help_dialog} & Abre o \fn{HelpDialog} (\S\ref{sec:ajuda}). \\
+$\square$ Tela cheia & \fn{toggle_fullscreen} & \code{showFullScreen()} ou \code{showMaximized()}. \\
+Salvar & \code{export_smith_figure} & Diálogo de exportação (\S\ref{sec:export}). \\
+\bottomrule
+\end{longtable}

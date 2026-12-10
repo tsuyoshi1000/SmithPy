@@ -1,0 +1,102 @@
+\chapter{Linha de Transmissão}
+
+\section{Visão Geral}
+
+O grupo \textbf{Linha de Transmissão} reúne as ferramentas para analisar o comportamento de uma linha de transmissão sem perdas: cálculo do comprimento de onda e do comprimento elétrico, deslocamento ao longo da linha para obter a impedância de entrada, localização dos pontos de tensão máxima e mínima, e visualização de parâmetros escalonados radialmente (SWR, perdas de retorno, atenuação, etc.).
+
+Este grupo depende de um ponto de impedância já plotado previamente no grupo \textbf{Impedância} (botão \textbf{Zc}), pois todas as operações partem do coeficiente de reflexão $\Gamma_L$ da carga.
+
+\section{Cálculo do Comprimento de Onda ($\ell/\lambda$)}
+
+\subsection*{Campos de Entrada}
+\begin{itemize}
+    \item \textbf{u}: velocidade de propagação normalizada na linha, em fração da velocidade da luz. Deve satisfazer $0 < u \leq 1$. O valor $u = 1$ corresponde à propagação na velocidade da luz, como no vácuo ou numa linha com dielétrico de ar, e é útil para estudar o comportamento da onda nesse caso ideal;
+    \item \textbf{$\ell$ (m)}: comprimento físico da linha, em metros. Não pode ser negativo;
+    \item \textbf{f (MHz)}: frequência de operação, em megahertz. Deve ser maior que zero.
+\end{itemize}
+
+\subsection*{Botão \textbf{$\ell/\lambda$}}
+Calcula o comprimento de onda na linha e o comprimento elétrico correspondente:
+\[
+\lambda = \frac{u \cdot c}{f}, \qquad
+\ell_{(^\circ)} = \frac{\ell}{\lambda} \times 720^\circ
+\]
+onde $c = 3\times10^8$ m/s é a velocidade da luz no vácuo. O fator $720^\circ$ (em vez de $360^\circ$) decorre da convenção da Carta de Smith, na qual uma rotação completa em torno do diagrama corresponde a meio comprimento de onda ($\lambda/2$) percorrido na linha.
+
+Os resultados são exibidos no painel \textbf{Linha de Transmissão}: $\lambda$ (em metros), $\ell/\lambda$ (comprimento elétrico normalizado) e $\ell$ em graus.
+
+\section{Impedância de Entrada (Zent)}
+
+\subsection*{Campo \textbf{$\ell/\lambda$}}
+Informe o comprimento elétrico normalizado (em fração de $\lambda$) que se deseja percorrer a partir da carga, em direção ao gerador.
+
+\subsection*{Botão \textbf{Zent}}
+Gira o ponto $\Gamma_L$ no sentido horário por um ângulo de $\ell/\lambda \times 720^\circ$, mantendo o mesmo raio (módulo de $\Gamma$ constante, já que a linha é sem perdas):
+\[
+\Gamma_{\text{ent}} = |\Gamma_L|\, e^{\,j(\angle\Gamma_L - \,\ell/\lambda \times 720^\circ)}
+\]
+O ponto resultante é plotado sobre a carta e também exibido numericamente no painel \textbf{Linha de Transmissão}, no item \textbf{Zent}: a impedância normalizada de entrada $Z_{\text{ent}}$ (na forma $r \pm jx$), o módulo $|\Gamma_{\text{ent}}|$ e o ângulo $\angle\Gamma_{\text{ent}}$, este último sempre normalizado para o intervalo $[0^\circ, 360^\circ)$.
+
+\section{Tensão Máxima e Mínima (Vmáx/Vmín)}
+
+\subsection*{Botão \textbf{Vmáx/Vmín}}
+A partir do mesmo campo \textbf{$\ell/\lambda$}, o programa calcula em quais pontos da linha ocorrem os máximos e mínimos de tensão (ventres e nós da onda estacionária), contando quantas vezes o ponto $\Gamma$ cruza o eixo real positivo (Vmáx, lado direito do diagrama, $\angle\Gamma = 0^\circ$) e o eixo real negativo (Vmín, lado esquerdo, $\angle\Gamma = 180^\circ$) ao longo da rotação total de $\ell/\lambda \times 720^\circ$.
+
+São exibidos a rotação total em graus, o ângulo inicial de $\Gamma_L$ e, para Vmáx e para Vmín, a quantidade de pontos encontrados e as suas posições. Cada posição é a distância medida a partir da carga em direção ao gerador, mostrada em graus e em fração de $\lambda$, uma por linha.
+
+\subsection*{Linhas longas: fórmula geral}
+Como $\Gamma$ dá uma volta completa a cada $0{,}5\lambda$ ($360^\circ$), dois máximos de tensão consecutivos estão sempre separados por $0{,}5\lambda$, e o mesmo vale para os mínimos. Em linhas longas ou em frequências altas, o número de pontos pode chegar a milhares ou milhões. Por isso, quando há \textbf{mais de 3} Vmáx (ou Vmín), o programa não lista todos. Ele mostra:
+\begin{itemize}
+    \item a quantidade total de pontos;
+    \item as três primeiras posições;
+    \item a última posição, junto com o seu número de ordem $n$;
+    \item a fórmula geral que dá qualquer uma das posições:
+\[
+d_n = d_1 + (n-1)\cdot 0{,}5\lambda, \qquad n = 1, 2, \ldots, N,
+\]
+    em que $d_1$ é a primeira posição e $N$ é a quantidade total.
+\end{itemize}
+Por exemplo, com $Z_0 = 100\,\Omega$, $Z_L = 40 + j30\,\Omega$ e $\ell/\lambda = 10^6$, o painel informa 2\,000\,000 máximos de tensão, o primeiro em $0{,}196306\lambda$ e o último em $999\,999{,}696306\lambda$. A fórmula fica $d_n = 0{,}196306\lambda + (n-1)\cdot 0{,}5\lambda$. Esse formato mantém o resultado legível e o programa rápido, qualquer que seja o comprimento da linha.
+
+\section{Parâmetros Escalonados Radialmente}
+
+\subsection*{Botão \textbf{Parâmetros}}
+Ao utilizar o botão \textbf{Parâmetros}, duas retas perpendiculares ao eixo horizontal da Carta de Smith serão traçadas nos extremos da esquerda e da direita do círculo de SWR constante, prolongando-se até as escalas auxiliares na borda inferior da carta. O painel \textbf{Parâmetros Escalonados Radialmente} é exibido com os seguintes valores, calculados a partir do coeficiente de reflexão $\Gamma$ do último ponto plotado:
+
+\begin{itemize}
+    \item $|\Gamma|$: módulo do coeficiente de reflexão (RFL. COEFF, E ou I);
+    \item $\angle\Gamma$: ângulo do coeficiente de reflexão;
+    \item \textbf{SWR} $= \dfrac{1+|\Gamma|}{1-|\Gamma|}$;
+    \item \textbf{SWR em dBS} $= 20\log_{10}(\text{SWR})$;
+    \item \textbf{Return Loss [dB]} $= -20\log_{10}|\Gamma|$;
+    \item \textbf{ATTEN. (dB)} $= -10\log_{10}|\Gamma|$;
+    \item \textbf{S.W.R. LOSS COEFF.} $= \dfrac{1+|\Gamma|^2}{1-|\Gamma|^2}$;
+    \item \textbf{RFL. LOSS [dB]} $= -10\log_{10}(1-|\Gamma|^2)$;
+    \item \textbf{S.W. PEAK (CONST. P)} $= \sqrt{\text{SWR}}$;
+    \item $|\Gamma|^2$: coeficiente de reflexão de potência (REFL. COEFF, P);
+    \item \textbf{TRANSM. COEFF, P} $= 1 - |\Gamma|^2$;
+    \item \textbf{TRANSM. COEFF, E ou I} $= 1 + \Gamma$. O programa primeiro soma 1 ao coeficiente de reflexão na forma complexa e só depois calcula o módulo do resultado. Por isso o valor depende também do ângulo de $\Gamma$ e varia de 0, no curto-circuito ($\Gamma = -1$), até 2, no circuito aberto ($\Gamma = +1$), podendo ficar abaixo de 1.
+\end{itemize}
+
+Esses parâmetros reproduzem as escalas auxiliares impressas na borda inferior da Carta de Smith tradicional, permitindo leitura direta sem a régua física.
+
+\section{Ferramentas Auxiliares de Desenho}
+
+\begin{itemize}
+    \item \textbf{Apagar}: ativa o modo de remoção: ao clicar sobre uma linha ou ponto desenhado na carta, o elemento é removido;
+    \item \textbf{Zoom}: controla, por meio do controle deslizante, o nível de ampliação da Carta de Smith (de 100\% a 1000\%), útil para inspecionar detalhes de pontos muito próximos.
+\end{itemize}
+
+\section{Validações}
+
+Todos os campos numéricos do grupo \textbf{Linha de Transmissão} rejeitam valores negativos, exibindo um pop-up de aviso. A frequência \textbf{f} também não pode ser zero, pois o comprimento de onda $\lambda = u\,c/f$ não estaria definido. Adicionalmente, a velocidade de propagação \textbf{u} deve ser maior que 0 e no máximo igual a 1, pois representa uma fração da velocidade da luz no vácuo. O limite $u = 1$ é aceito e representa a onda se propagando na própria velocidade da luz.
+
+\section{Fluxo de Uso Recomendado}
+
+\begin{enumerate}
+    \item Plote a impedância de carga no grupo \textbf{Impedância} (botão \textbf{Zc});
+    \item Informe $u$, $\ell$ e $f$ e clique em \textbf{$\ell/\lambda$} para obter o comprimento de onda e o comprimento elétrico da linha;
+    \item Informe o comprimento elétrico desejado em \textbf{$\ell/\lambda$} e clique em \textbf{Zent} para visualizar a impedância de entrada naquele ponto da linha;
+    \item Clique em \textbf{Vmáx/Vmín} para localizar os pontos de tensão máxima e mínima ao longo do percurso;
+    \item Ative \textbf{Parâmetros} para inspecionar interativamente as grandezas radiais (SWR, perdas, atenuação) em qualquer ponto do diagrama.
+\end{enumerate}

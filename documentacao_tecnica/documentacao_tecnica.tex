@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+\input{preambulo}
+
+\begin{document}
+
+% ------------------------------- capa -------------------------------
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\Large\textsc{Universidade Federal do Pará}\par}
+  {\large Faculdade de Engenharia Elétrica e Biomédica\par}
+  \vspace{3cm}
+  {\color{azulufpa}\rule{\linewidth}{1.2pt}\par}
+  \vspace{0.6cm}
+  {\fontsize{40}{48}\selectfont\bfseries SmithPy\par}
+  \vspace{0.4cm}
+  {\LARGE Documentação Técnica do Código\par}
+  \vspace{0.4cm}
+  {\large Como o programa foi construído e como ele funciona:\\
+          arquitetura, bibliotecas, lógica e matemática\par}
+  \vspace{0.6cm}
+  {\color{azulufpa}\rule{\linewidth}{1.2pt}\par}
+  \vfill
+  {\large Tsuyoshi Farias Yoshikawa\par}
+  \vspace{0.3cm}
+  {\normalsize Documento de estudo interno -- referente ao código em\\
+   \texttt{TCC/999 - OLD/TESTE}\par}
+  \vspace{0.3cm}
+  {\normalsize \today\par}
+\end{titlepage}
+
+\tableofcontents
+
+\input{capitulos/01_introducao}
+\input{capitulos/02_bibliotecas}
+\input{capitulos/03_arquitetura}
+\input{capitulos/04_matematica}
+\input{capitulos/05_desenho_carta}
+\input{capitulos/06_ferramentas}
+\input{capitulos/07_interacao}
+\input{capitulos/08_interface}
+\input{capitulos/09_exportacao_build}
+\input{capitulos/10_observacoes}
+
+\appendix
+\input{capitulos/A_referencia}
+\input{capitulos/B_glossario}
+
+\end{document}

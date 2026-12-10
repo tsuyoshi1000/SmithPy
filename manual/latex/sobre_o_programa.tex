@@ -1,0 +1,84 @@
+\chapter{Sobre o Programa}
+
+\section{Introdução}
+
+A \textbf{Carta de Smith} é uma das ferramentas gráficas mais importantes da engenharia de micro-ondas e telecomunicações. Desenvolvida por Phillip H.\ Smith em 1939, ela permite visualizar e manipular impedâncias, coeficientes de reflexão e parâmetros de linhas de transmissão em um único diagrama polar normalizado. Apesar de ser uma ferramenta poderosa, seu uso manual exige cálculos trabalhosos e construção gráfica cuidadosa, o que torna o aprendizado inicial desafiador.
+
+Este software foi desenvolvido como parte de um Trabalho de Curso (TC) na \textbf{Universidade Federal do Pará (UFPA)}, elaborado por \textbf{Tsuyoshi Farias Yoshikawa}, do curso de Engenharia Elétrica, com o objetivo de tornar o estudo e a aplicação da Carta de Smith mais acessíveis, intuitivos e interativos para estudantes e profissionais da área de engenharia elétrica e telecomunicações.
+
+\section{Finalidade}
+
+O programa tem como finalidade principal ser uma \textbf{ferramenta educacional e de apoio ao projeto, e de apoio aos estudos de linhas de transmissão em altas frequências}, permitindo que o usuário:
+
+\begin{itemize}
+    \item Visualize impedâncias e admitâncias normalizadas diretamente sobre a Carta de Smith;
+    \item Calcule e trace o percurso ao longo de uma linha de transmissão sem perdas, determinando a impedância de entrada para um dado comprimento elétrico;
+    \item Analise linhas de transmissão com perdas, observando a espiral de atenuação do coeficiente de reflexão;
+    \item Projete casadores de impedância por \textbf{toco simples} (série e paralelo) e \textbf{toco duplo}, com visualização gráfica dos pontos de solução;
+    \item Calcule a \textbf{Taxa de Onda Estacionária (ROE/SWR)} e o \textbf{coeficiente de reflexão} $\Gamma$ de forma automática;
+    \item Converta comprimentos físicos de linha em comprimentos elétricos ($\ell/\lambda$) a partir da frequência e velocidade de propagação.
+\end{itemize}
+
+\section{Motivação}
+
+O ensino de micro-ondas e linhas de transmissão nas universidades frequentemente se apoia em softwares proprietários ou em cálculos manuais. A criação deste programa surgiu da necessidade de disponibilizar uma ferramenta \textbf{gratuita, em português e de código aberto}, capaz de integrar em uma única interface todas as operações mais comuns realizadas sobre a Carta de Smith.
+
+A escolha por uma interface gráfica moderna, com visualização em tempo real e resultado imediato a cada interação do usuário, visa reduzir a curva de aprendizado e permitir que o estudante experimente diferentes cenários rapidamente, consolidando a intuição necessária para o domínio do diagrama.
+
+\section{Tecnologias Utilizadas}
+
+O software foi desenvolvido inteiramente em \textbf{Python}, utilizando as seguintes bibliotecas principais:
+
+\begin{itemize}
+    \item \textbf{PySide6}: interface gráfica (Qt 6), responsável pela janela, controles e diálogos;
+    \item \textbf{PyQtGraph}: renderização interativa da Carta de Smith (curvas, marcadores, zoom e deslocamento em tempo real);
+    \item \textbf{scikit-rf}: motor matemático de radiofrequência, usado nas conversões entre impedância, admitância e coeficiente de reflexão;
+    \item \textbf{NumPy}: cálculos numéricos vetorizados de impedância, coeficiente de reflexão e parâmetros de linha;
+    \item \textbf{Matplotlib}: usado apenas na exportação de imagens rasterizadas (PNG, JPEG, TIFF, BMP) e PDF em alta resolução.
+\end{itemize}
+
+A combinação dessas tecnologias garante portabilidade entre sistemas operacionais (Windows, Linux e macOS) e facilidade de manutenção e extensão do código.
+
+\section{Estrutura Geral da Interface}
+
+Ao abrir o programa, o usuário é recebido por uma \textbf{tela de apresentação} com a identidade visual da UFPA e da Faculdade de Engenharia Elétrica e Biomédica (FEEB). Ao clicar em \textbf{INICIAR}, acessa a janela principal, dividida em duas áreas:
+
+\begin{itemize}
+    \item \textbf{Painel de controles} (esquerda): contém os grupos de entrada de dados organizados por funcionalidade, a saber, Impedância/Admitância, Coeficiente de Reflexão, Linha de Transmissão, Toco Simples, Linha de Transmissão com Perdas e Toco Duplo. Cada grupo exibe seus respectivos resultados logo abaixo dos controles.
+    \item \textbf{Área gráfica} (direita): exibe a Carta de Smith interativa, com suporte a zoom (roda do mouse, arraste com o botão direito ou o controle deslizante \textbf{Zoom}), deslocamento (arraste com o botão esquerdo) e exportação de imagem pelo botão \textbf{Salvar} na barra superior.
+\end{itemize}
+
+Na barra superior, acima do painel de controles, ficam os botões de uso geral (detalhados no capítulo \textbf{Ferramentas}):
+\begin{itemize}
+    \item \textbf{Resetar} ($\circlearrowleft$): limpa a carta e devolve o programa ao estado inicial em um único clique;
+    \item \textbf{Ângulo} ($\angle$): mede o ângulo e o comprimento elétrico entre dois pontos quaisquer da carta;
+    \item \textbf{Apagar} (X): remove, por clique, qualquer elemento plotado sobre a carta;
+    \item \textbf{Ajuda} (?): abre esta janela de ajuda;
+    \item \textbf{Tela Cheia}: alterna o programa para o modo de tela cheia;
+    \item \textbf{Salvar} (ícone de disquete): exporta a Carta de Smith para um arquivo de imagem (PNG, JPEG, TIFF, BMP, PDF ou SVG).
+\end{itemize}
+
+No painel de controles, cada grupo reúne os campos de entrada e os botões de ação correspondentes:
+\begin{itemize}
+    \item \textbf{Impedância}: campos $Z_0$, $R_L$ e $X_L$ (com botão $\rightleftarrows$ para alternar a entrada para admitância $Y_0$, $G_L$, $B_L$) e os botões \textbf{Zc}, \textbf{$\Gamma$}, \textbf{SWR} e \textbf{Yc}, além do indicador \textbf{z}, que mostra a impedância normalizada do ponto da carta sob o cursor do mouse. Todos são descritos no capítulo \textbf{Impedância e Admitância};
+    \item \textbf{Linha de Transmissão}: campos $u$, $\ell$ e $f$ com o botão \textbf{$\ell/\lambda$}; campo $\ell/\lambda$ com os botões \textbf{Zent} e \textbf{Vmáx/Vmín}; botão \textbf{Parâmetros} e controle deslizante \textbf{Zoom}, descritos no capítulo \textbf{Linha de Transmissão};
+    \item \textbf{Toco Simples}: seletores de modo (série/paralelo) e terminação (curto-circuito/aberto) com o botão \textbf{Casar Toco}, descritos no capítulo \textbf{Casamento por Toco Simples};
+    \item \textbf{Linha de Transmissão com Perdas}: campos $z$, $\alpha$ e $\beta$ com o botão \textbf{$\Gamma(z)$ perdas}, descritos no capítulo \textbf{Linha de Transmissão com Perdas};
+    \item \textbf{Toco Duplo}: campos $Y_0$, $G_L$, $B_L$ (com botão $\rightleftarrows$ para alternar a entrada para impedância $Z_0$, $R_L$, $X_L$), as distâncias $d_1(\lambda)$ (carga → toco 1) e $d_2(\lambda)$ (toco 1 → toco 2), e os botões \textbf{$\blacktriangleleft$ Voltar}/\textbf{Avançar $\blacktriangleright$}, descritos no capítulo \textbf{Casamento por Toco Duplo}.
+\end{itemize}
+
+\section{Público-Alvo}
+
+Este software destina-se principalmente a:
+
+\begin{itemize}
+    \item Estudantes de graduação e pós-graduação em engenharia elétrica, eletrônica e de telecomunicações;
+    \item Professores que ministram aulas de teoria eletromagnética e que desejam utilizar a ferramenta como recurso didático em aulas de micro-ondas, antenas e linhas de transmissão;
+    \item Profissionais e pesquisadores que necessitem de uma ferramenta rápida para verificação de projetos de casamento de impedâncias.
+\end{itemize}
+
+\section{Como Obter Ajuda}
+
+O programa dispõe de um sistema de ajuda integrado, acessível pelo botão \textbf{Ajuda} localizado na barra de ferramentas da janela principal. Ao clicar nesse botão, uma janela exibe os tópicos disponíveis no manual do usuário. Selecione o tópico desejado na lista à esquerda para visualizar o documento correspondente diretamente dentro do programa, sem necessidade de abrir um leitor externo de PDF.
+
+Os tópicos de ajuda cobrem as principais funcionalidades do software e servem de referência rápida durante o uso.

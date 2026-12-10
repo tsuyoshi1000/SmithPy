@@ -1,0 +1,248 @@
+\chapter{Arquitetura do programa}
+\label{cap:arquitetura}
+
+\section{Divisão em camadas}
+
+O código segue uma regra simples de separação de responsabilidades:
+
+\begin{enumerate}
+  \item \textbf{Matemática} (\arq{smith\_math.py}): só números. Não sabe que existe
+        uma janela. Pode ser testada isoladamente.
+  \item \textbf{Peças gráficas} (\arq{smith\_items.py}): componentes visuais
+        genéricos, sem nenhuma fórmula de RF.
+  \item \textbf{Carta} (\arq{smith\_canvas.py}): junta matemática e peças
+        gráficas. Sabe \emph{desenhar} e \emph{calcular}, mas não lê campos de
+        texto nem mostra pop-ups.
+  \item \textbf{Interface} (\arq{main.py}): lê o que o usuário digitou, valida,
+        chama a carta e mostra os resultados.
+  \item \textbf{Exportação} (\arq{smith\_export.py}): recebe a carta pronta e a salva.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.2cm and 1.4cm]
+  \node[modulo] (main) {\textbf{main.py}\\ \footnotesize MainWindow, StartWindow,\\ \footnotesize HelpDialog};
+  \node[modulo, below left=1.3cm and 0.4cm of main] (canvas) {\textbf{smith\_canvas.py}\\ \footnotesize SmithChartView};
+  \node[modulo, below right=1.3cm and 0.4cm of main] (export) {\textbf{smith\_export.py}\\ \footnotesize save\_figure};
+  \node[modulo, below left=1.3cm and -1.2cm of canvas] (math) {\textbf{smith\_math.py}\\ \footnotesize funções de RF};
+  \node[modulo, below right=1.3cm and -1.2cm of canvas] (items) {\textbf{smith\_items.py}\\ \footnotesize itens + ViewBox};
+
+  \draw[seta] (main) -- (canvas);
+  \draw[seta] (main) -- (export);
+  \draw[seta] (canvas) -- (math);
+  \draw[seta] (canvas) -- (items);
+  \draw[seta, dashed] (export.west) -- node[above, font=\footnotesize]{recebe a carta} (canvas.east);
+
+  \node[lib, below=1.0cm of math] (skrf) {scikit-rf\\NumPy};
+  \node[lib, below=1.0cm of items] (pg) {PyQtGraph\\PySide6};
+  \node[lib] (mpl) at (export |- skrf) {Matplotlib\\PyQtGraph};
+  \draw[seta, black!50] (math) -- (skrf);
+  \draw[seta, black!50] (items) -- (pg);
+  \draw[seta, black!50] (export) -- (mpl);
+\end{tikzpicture}
+\caption{Dependências entre módulos. Uma seta $A\to B$ significa ``$A$ importa $B$''.
+Nenhum módulo de baixo importa um de cima.}
+\label{fig:dependencias}
+\end{figure}
+
+\section{Como o programa inicia}
+\label{sec:inicio}
+
+O ponto de entrada é o bloco \code{if __name__ == "__main__":} no final de
+\arq{main.py}:
+
+\begin{lstlisting}
+if __name__ == "__main__":
+    if sys.platform == "win32":
+        import ctypes
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "UFPA.FEEB.CartaDeSmith.TCC")
+        except Exception:
+            pass
+    app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    app_icon = load_app_icon()
+    if app_icon is not None:
+        app.setWindowIcon(app_icon)
+    window = StartWindow()
+    window.showMaximized()
+    try:
+        import pyi_splash
+        pyi_splash.close()
+    except ImportError:
+        pass
+    sys.exit(app.exec())
+\end{lstlisting}
+
+Passo a passo:
+\begin{enumerate}
+  \item \textbf{AppUserModelID (só no Windows):} sem isso, o Windows agrupa a
+        janela na barra de tarefas sob o ícone do \texttt{python.exe}. Definir
+        um identificador próprio faz o ícone do SmithPy aparecer.
+  \item \textbf{\code{QApplication}} é criado e recebe o estilo \texttt{Fusion}
+        (visual neutro e igual em todos os sistemas).
+  \item \textbf{Ícone:} \fn{load_app_icon} procura \texttt{images/app\_icon.png}
+        ou \texttt{.ico}.
+  \item \textbf{\fn{StartWindow}} (tela de abertura com logos e o botão INICIAR) é mostrada maximizada.
+  \item \textbf{Splash do PyInstaller:} no executável, uma imagem de carregamento
+        (\code{images/background.png}) aparece enquanto o Python descompacta e importa as
+        bibliotecas. Quando a janela está pronta, \code{pyi_splash.close()} a
+        fecha. Rodando com \texttt{python main.py}, o módulo \code{pyi_splash}
+        não existe e o \code{ImportError} é ignorado.
+  \item \code{app.exec()} entra no laço de eventos: a partir daqui, o programa
+        só reage a cliques e teclas.
+  \item Ao clicar em \textbf{INICIAR}, \fn{open_main_window} cria a
+        \fn{MainWindow}, mostra-a maximizada e fecha a tela inicial.
+\end{enumerate}
+
+\subsection*{Localizando arquivos de recursos: \texttt{\_base\_dir()}}
+\begin{lstlisting}
+def _base_dir():
+    if getattr(sys, 'frozen', False):
+        return sys._MEIPASS
+    return os.path.dirname(os.path.abspath(__file__))
+\end{lstlisting}
+Imagens e PDFs são procurados a partir desse diretório. Quando o programa roda
+como executável PyInstaller, \code{sys.frozen} é \code{True} e
+\code{sys._MEIPASS} aponta para a pasta \texttt{\_internal} onde os dados foram
+copiados. Rodando como script, é a pasta do próprio \arq{main.py}.
+
+\section{O padrão de comunicação Janela $\leftrightarrow$ Carta}
+\label{sec:padrao}
+
+Esse é o ponto mais importante para entender o código. Toda ação segue o mesmo
+ciclo de quatro etapas:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  ator/.style={draw=azulufpa, fill=azulclaro, thick, rounded corners=2pt, minimum width=3.3cm, minimum height=0.8cm, font=\small\bfseries},
+  msg/.style={-{Stealth[length=2mm]}, thick},
+  rot/.style={font=\footnotesize, fill=white, inner sep=1pt}]
+  \node[ator] (u) at (0,0) {Usuário};
+  \node[ator] (mw) at (4.6,0) {MainWindow};
+  \node[ator] (cv) at (9.6,0) {SmithChartView};
+  \foreach \n in {u,mw,cv} \draw[black!40, dashed] (\n.south) -- ++(0,-8.2);
+
+  \draw[msg] (0,-1.1) -- node[rot, above]{clica em ``Zc''} (4.6,-1.1);
+  \draw[msg] (4.6,-1.8) -- ++(0.6,0) -- ++(0,-0.5) node[rot, right, align=left, pos=0.5]{\ 1. lê os campos, converte\\ \ para float e valida} -- (4.6,-2.3);
+  \draw[msg] (4.6,-3.2) -- node[rot, above]{2. \texttt{plot\_impedance(Z0, RL, XL)}} (9.6,-3.2);
+  \draw[msg] (9.6,-3.9) -- ++(0.6,0) -- ++(0,-0.9) node[rot, right, align=left, pos=0.5]{\ calcula $\Gamma$, desenha,\\ \ guarda \texttt{last\_gamma},\\ \ \texttt{last\_z}, \texttt{\_res\_*}} -- (9.6,-4.8);
+  \draw[msg, dashed] (9.6,-5.6) -- node[rot, above]{retorna (sem valor)} (4.6,-5.6);
+  \draw[msg] (4.6,-6.3) -- node[rot, above]{3. \texttt{\_update\_res\_imp()} lê \texttt{canvas.last\_z}} (9.6,-6.3);
+  \draw[msg] (4.6,-7.4) -- node[rot, above, align=center]{4. escreve nos QLabel e\\ torna o painel visível} (0,-7.4);
+\end{tikzpicture}
+\caption{Sequência de eventos ao clicar em \textbf{Zc}. Todos os botões seguem esse mesmo roteiro.}
+\label{fig:sequencia}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Ler e validar} (na \fn{MainWindow}): \code{float(self.z0_input.text())}
+        dentro de um \code{try/except ValueError} (texto não numérico: simplesmente
+        não faz nada) e regras físicas ($Z_0>0$, $R_L\ge 0$, \ldots), com um
+        \code{QMessageBox.warning} quando a regra falha.
+  \item \textbf{Calcular e desenhar} (no \fn{SmithChartView}): o método
+        \code{plot_*} correspondente faz a conta e adiciona itens à carta.
+  \item \textbf{Guardar o resultado} em atributos do canvas com prefixo
+        \code{_res_}, por exemplo \code{self._res_gamma = (dist, ang_deg)}.
+  \item \textbf{Exibir} (na \fn{MainWindow}): o método \code{_update_res_*}
+        correspondente lê o atributo com \code{getattr(self.canvas, '_res_gamma', None)},
+        formata o texto e mostra o painel de resultado.
+\end{enumerate}
+
+\begin{ideia}[Por que o canvas não escreve diretamente nos rótulos?]
+Para manter a carta \textbf{independente da janela}. O \fn{SmithChartView}
+não conhece os \code{QLabel} da \fn{MainWindow}; ele apenas deixa os números
+disponíveis. Assim, a carta poderia ser reaproveitada em outra interface, e a
+formatação dos resultados (casas decimais, unidades) fica toda num só lugar.
+\end{ideia}
+
+\subsection*{Comunicação no sentido inverso: callbacks}
+Às vezes é a carta que precisa avisar a janela: quando o mouse se move
+(coordenada $z$ sob o cursor), quando o zoom muda pela roda do mouse (para
+sincronizar o \textit{slider}) ou quando as retas da ferramenta de ângulo são
+arrastadas. Para isso, a \fn{MainWindow} ``injeta'' funções no canvas:
+
+\begin{lstlisting}
+self.canvas.coord_callback        = self.coord_label.setText
+self.canvas.zoom_changed_callback = self._on_canvas_zoom_changed
+self.canvas.angle_result_callback = self._update_angle_labels
+\end{lstlisting}
+O canvas chama \code{self.coord_callback("z = ...")} quando precisa, sem saber
+quem está do outro lado.
+
+\section{O estado guardado pela carta}
+\label{sec:estado}
+
+\begin{longtable}{@{}p{4.6cm}p{10.4cm}@{}}
+\toprule
+\textbf{Atributo} & \textbf{Significado} \\
+\midrule
+\endhead
+\code{last_gamma}, \code{last_z} & $\Gamma_L$ e $z_L$ do último ponto plotado com \textbf{Zc}. São a ``memória'' da qual quase todas as outras ferramentas dependem. Zerados por \fn{draw_chart}, que também chama \fn{_reset_results} para zerar todos os \code{_res_*} abaixo. \\
+\code{_res_gamma} & tupla $(|\Gamma|,\ \angle\Gamma\ \text{em graus})$ \\
+\code{_res_swr} & tupla $(|\Gamma|,\ \text{SWR})$ \\
+\code{_res_lambda} & tupla $(\lambda\ \text{em metros},\ \ell/\lambda,\ \ell\ \text{em graus})$ \\
+\code{_res_zent} & tupla $(z_{ent},\ |\Gamma_{ent}|,\ \angle\Gamma_{ent})$ \\
+\code{_res_vm} & tupla (rotação total, ângulo inicial, lista de Vmáx em graus, Vmáx em $\lambda$, lista de Vmín em graus, Vmín em $\lambda$) \\
+\code{_res_lossy} & tupla $(z,\ \alpha,\ \beta,\ |\Gamma_L|,\ \angle\Gamma_L,\ |\Gamma(z)|,\ \angle\Gamma(z),\ z_{ent})$ \\
+\code{_res_toco}, \code{_res_toco_is_parallel} & Lista de soluções $(D,\ L,\ b\ \text{ou}\ x)$ do toco simples e o tipo (paralelo ou série). \\
+\code{_ds_step_text} & Texto HTML do passo atual do toco duplo. \\
+\code{_ds_intersect_gamma}, \code{_ds_prime_gamma} & Pontos P1/P2 e P1'/P2' do toco duplo, compartilhados entre os passos 2, 3 e 4. \\
+\code{zoom_factor}, \code{base_xrange}, \code{base_yrange} & Estado do zoom (\S\ref{sec:zoom}). \\
+\code{erase_mode_enabled}, \code{vertical_tool_enabled}, \code{angle_tool_enabled} & Ferramentas ligadas/desligadas. \\
+\code{angle_deg}, \code{angle_direction} & Ângulos das duas retas da ferramenta de ângulo e o sentido de medição. \\
+\code{_all_items} & Lista de \emph{todos} os itens gráficos adicionados (para limpar e reescalar textos). \\
+\code{_groups} & Dicionário \code{id -> DeletableGroup} (ver abaixo). \\
+\bottomrule
+\end{longtable}
+
+\section{Grupos de itens: substituir e apagar desenhos}
+\label{sec:grupos}
+
+Um único ``desenho'' lógico (por exemplo, o resultado do toco simples) é
+composto de vários itens gráficos: um círculo, dois pontos, duas retas, dois
+rótulos\ldots{} Para tratá-los como uma unidade, existe a classe
+\fn{DeletableGroup} (\arq{smith\_items.py}), que é só uma lista de itens com um
+identificador:
+
+\begin{lstlisting}
+def _new_group(self, prefix='plot'):
+    self._group_counter += 1
+    group_id = f"{prefix}_{self._group_counter}"     # ex.: "swr_7"
+    self._groups[group_id] = DeletableGroup(group_id)
+    return group_id
+
+def _add_item(self, item, group_id=None):
+    self._vb.addItem(item)            # coloca na tela
+    self._all_items.append(item)      # registra
+    if group_id is not None:
+        self._groups[group_id].add(item)
+    return item
+\end{lstlisting}
+
+Os grupos servem para duas coisas:
+\begin{enumerate}
+  \item \textbf{Substituir o desenho anterior.} Cada ferramenta guarda o id do
+        seu último grupo (\code{_swr_group_id}, \code{_gamma_group_id},
+        \code{_z_ent_group_id}, \code{_yc_group_id}, \code{_toco_group_id},
+        \code{_lossy_group_id}, \code{_ds_group_id}, \code{_vguide_group_id}).
+        Antes de desenhar de novo, remove o grupo antigo:
+\begin{lstlisting}
+if getattr(self, '_swr_group_id', None) is not None:
+    self._remove_group(self._swr_group_id)
+group_id = self._new_group('swr')
+self._swr_group_id = group_id
+\end{lstlisting}
+        Por isso, clicar em \textbf{SWR} duas vezes não desenha dois círculos.
+  \item \textbf{Modo Apagar.} Um clique sobre qualquer curva de um grupo remove
+        o grupo inteiro (\S\ref{sec:apagar}).
+\end{enumerate}
+
+\begin{atencao}[\textbf{Zc} redesenha a carta inteira]
+\fn{plot_impedance} começa chamando \fn{draw_chart}, que apaga \emph{tudo}
+(\fn{_clear_all}) e redesenha a carta vazia. Ou seja, clicar em \textbf{Zc}
+equivale a ``começar um novo exercício''. Isso é intencional: os resultados
+anteriores dependiam da impedância antiga e não fariam mais sentido.
+\end{atencao}

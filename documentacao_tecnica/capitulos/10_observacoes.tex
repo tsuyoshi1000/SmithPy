@@ -1,0 +1,123 @@
+\chapter{Pontos de atenção encontrados e correções}
+\label{cap:observacoes}
+
+Durante a leitura completa do código para escrever este documento, foram
+anotados os problemas abaixo. \textbf{Todos foram corrigidos}; este capítulo
+fica como registro do que foi encontrado, por que acontecia e como foi
+resolvido. Em cada divergência entre o manual e o código, decidiu-se qual dos
+dois estava certo: quando o manual descrevia o comportamento esperado, o código
+foi corrigido; quando o código estava certo, o manual foi corrigido.
+
+\section{Bugs}
+
+\begin{enumerate}[label=\textbf{B\arabic*.}, leftmargin=1.2cm]
+  \item \textbf{Resultados antigos reapareciam depois do Resetar.} Exemplo: plotar
+        Zc, Zent e Vmáx/Vmín, clicar em Resetar e usar a calculadora $\ell/\lambda$; o
+        painel ``Linha de Transmissão'' voltava com o Zent e o Vmáx/Vmín antigos.
+        Eram duas causas: os rótulos do painel só eram escondidos, nunca apagados, e
+        \fn{draw_chart} não zerava os resultados guardados na carta (\code{_res_*}).
+
+        \textit{Correção:} \fn{SmithChartView._reset_results}, chamado por
+        \fn{draw_chart}, zera todos os \code{_res_*}; e
+        \fn{MainWindow._hide_all_res_panels} (Resetar, novo Zc, passo 1 do toco
+        duplo) também volta todos os rótulos para ``—''.
+  \item \textbf{Divisão por zero com $f = 0$.} \fn{calculate_lambda} rejeitava só
+        $f<0$, e com $f=0$ a conta $\lambda = u/f$ gerava \code{ZeroDivisionError}.
+
+        \textit{Correção:} a validação passou a ser $f>0$, com o aviso ``A
+        frequência f deve ser maior que zero''.
+  \item \textbf{Exportar PDF falhava no executável.} O \arq{SmithPy.spec} excluía
+        \code{matplotlib.backends.backend_pdf}, justamente o módulo que o
+        matplotlib usa para gravar \texttt{.pdf}.
+
+        \textit{Correção:} o módulo saiu dos \code{excludes} e entrou em
+        \code{hiddenimports} (ele é importado dinamicamente, e o PyInstaller não o
+        detecta sozinho). Verificado no build: o módulo está dentro do pacote do
+        \texttt{.exe} (\texttt{build/SmithPy/PYZ-00.toc}).
+  \item \textbf{Painel de Parâmetros desatualizado.} Com Parâmetros ligado, um novo
+        Zc redesenhava a carta (as guias sumiam) e o painel continuava com os valores
+        da carga anterior.
+
+        \textit{Correção:} \fn{MainWindow.plot} refaz as guias e o painel quando o
+        botão Parâmetros está ligado.
+  \item \textbf{Voltar ao passo 0 no toco duplo} limpava o desenho, mas deixava o
+        painel ``Toco Duplo -- Resultados'' visível com o texto do passo 1.
+
+        \textit{Correção:} no passo 0, \fn{_run_ds_step} esconde o painel e a figura
+        do toco duplo.
+  \item \textbf{Vmáx/Vmín travava o programa com linhas muito longas} (a lista inteira
+        de posições ia para a interface). Ver \S\ref{sec:swr}.
+  \item \textbf{Exportação SVG falhava ou saía sem a grade} (coordenadas NaN nas curvas
+        agrupadas). Ver \S\ref{sec:multicurva}.
+\end{enumerate}
+
+\section{Divergências entre o manual do usuário e o código}
+
+\begin{enumerate}[label=\textbf{M\arabic*.}, leftmargin=1.2cm]
+  \item \textbf{Zoom pela roda ``em torno do cursor''.} O manual prometia, mas o
+        código mantinha o centro da área visível.
+        \textit{Corrigido no código:} a roda agora mantém parado o ponto sob o
+        cursor (\S\ref{sec:zoom}); slider e botão direito continuam pelo centro.
+  \item \textbf{Extensão do $\Gamma$ ``até o raio unitário''.} A reta tracejada vai
+        até o anel de comprimento de onda (raio 1,18), o que permite ler ali a
+        posição da carga em $\lambda$. \textit{Corrigido no manual.}
+  \item \textbf{Leitura gráfica do comprimento do toco} (Toco Duplo). O manual dizia
+        que $\Gamma=+1$ é marcado $0{,}000\lambda$, mas na escala roxa esse ponto é
+        $0{,}250\lambda$ (\S\ref{sec:anel_lambda}).
+        \textit{Corrigido no manual:} $L = \text{leitura} - 0{,}250\lambda$, somando
+        $0{,}5\lambda$ se der negativo, com exemplos numéricos.
+  \item \textbf{``Clique em qualquer ponto para apagá-lo''.} Só curvas eram
+        apagáveis, e o ponto do Zc não tinha grupo.
+        \textit{Corrigido no código:} o modo Apagar também acerta pontos, e o Zc tem
+        grupo próprio (\S\ref{sec:apagar}). O manual explica que apagar o ponto da
+        carga não esquece a carga.
+  \item \textbf{Pan desativado com Ângulo ou Apagar ligados.} Na prática, o pan
+        sempre funcionou. \textit{Corrigido no manual}, que agora descreve o que cada
+        ferramenta captura (arraste sobre as retas; clique simples).
+  \item \textbf{Botão ``Entrar'' na tela inicial.} O botão se chama \textbf{INICIAR}.
+        \textit{Corrigido no manual.}
+\end{enumerate}
+
+\section{Aspectos visuais}
+\begin{enumerate}[label=\textbf{V\arabic*.}, leftmargin=1.2cm]
+  \item \textbf{Rótulos do topo cortados com zoom 100\%} (a área visível ia até
+        $y=1{,}15$, e os rótulos roxos ficam no raio 1,21).
+        \textit{Correção:} enquadramento base ampliado para $\pm1{,}27$
+        (\S\ref{cap:desenho}).
+  \item \textbf{Todos os rótulos com o mesmo tamanho} depois da primeira reescala.
+        \textit{Correção:} cada rótulo guarda o tamanho original e é reescalado na
+        mesma proporção (\S\ref{sec:reescala}).
+  \item \textbf{Textos do toco duplo}: ``Estube'' em vez de ``Toco'', ``círculo de
+        resistência unitária'' no plano de admitância e o formato ``j-3.1708''.
+        \textit{Correção:} ``Toco'', ``círculo de condutância unitária g = 1'' e
+        números no formato $r \pm jx$ (``$-j3{,}1708$''), com os formatadores
+        \fn{_fmt_complex} e \fn{_fmt_j}.
+\end{enumerate}
+
+\section{Limpeza de código}
+\begin{itemize}
+  \item Removidos os dois \code{print} de depuração de \fn{casar_toco} e a barra
+        invertida sobrando em \fn{open_main_window}.
+  \item Removidos o atributo \code{_res_yc} (calculado e nunca lido), o método
+        \fn{draw_idle} (não fazia nada) e a leitura descartada de \code{viewRange()}
+        em \fn{_capture_base_range}.
+  \item \fn{_update_reta_legend} passou a usar as funções de \arq{smith\_math.py}
+        em vez de reescrever as fórmulas; ganhou também o tratamento de
+        ``$-0{,}0000$'' (zero negativo por arredondamento).
+  \item \fn{plot_lambda}, que só calcula, foi renomeada para \fn{compute_lambda}.
+  \item \arq{main\_backup.py} (versão antiga em matplotlib) foi movido para a
+        subpasta \texttt{versao\_antiga/}.
+  \item \arq{requirements.txt} passou a fixar as versões testadas
+        (\S\ref{cap:bibliotecas}).
+\end{itemize}
+
+\section{Como as correções foram verificadas}
+Cada item foi testado executando o próprio programa por um script que aciona os
+botões da janela e confere os resultados: rejeição de $f=0$; painel de
+Parâmetros com os valores da nova carga; painel do toco duplo escondido no passo
+0; ponto sob o cursor parado no zoom pela roda (mesma posição em pixels antes e
+depois); pontos de Zc e Yc apagados por um clique a 3 pixels; rótulos do topo
+dentro da área visível; tamanhos de rótulo diferentes; textos do toco duplo no
+novo formato; casos extremos $|\Gamma|=0$ e $|\Gamma|=1$ no painel de Parâmetros
+sem erro; e exportação em PNG, PDF e SVG. O executável foi gerado de novo com o
+\arq{SmithPy.spec} corrigido, e o instalador foi recompilado.

@@ -1,0 +1,81 @@
+\chapter{Casamento por Toco Simples}
+
+\section{Visão Geral}
+
+O grupo \textbf{Toco Simples} projeta um casador de impedância de um único toco (\textit{single-stub matching}), técnica clássica para anular a parte reativa da impedância vista em um ponto da linha, deixando apenas a parte resistiva casada com $Z_0$.
+
+O programa oferece as \textbf{quatro combinações} possíveis, selecionáveis pelos dois menus suspensos:
+
+\begin{itemize}
+    \item \textbf{Conexão do toco}: \textbf{Em Série} ou \textbf{Em Paralelo};
+    \item \textbf{Terminação do toco}: \textbf{Curto-Circuito} ou \textbf{Aberto}.
+\end{itemize}
+
+Assim como nos grupos anteriores, o procedimento parte do ponto de impedância normalizada já plotado no grupo \textbf{Impedância} (botão \textbf{Zc}).
+
+\section{Princípio do Método}
+
+O método consiste em duas etapas:
+
+\begin{enumerate}
+    \item Deslocar-se a partir da carga, ao longo da circunferência de SWR constante (módulo de $\Gamma$ fixo), até um ponto onde a parte real da grandeza normalizada de interesse (impedância no toco em série, ou admitância no toco em paralelo) seja igual a $1$;
+    \item Inserir, naquele ponto, um toco cuja reatância ou susceptância seja exatamente o \textbf{oposto} da parte imaginária remanescente, cancelando-a e deixando a linha casada ($\Gamma = 0$ a partir daquele ponto).
+\end{enumerate}
+
+Como a circunferência de SWR geralmente cruza o círculo de resistência (ou condutância) unitária em \textbf{dois pontos}, o programa calcula e exibe \textbf{duas soluções} (rotuladas A e B), com diferentes distâncias $D$ e comprimentos de toco $L_t$.
+
+\section{Toco em Paralelo (Shunt)}
+
+Quando \textbf{Em Paralelo} é selecionado, o procedimento trabalha no plano da \textbf{admitância}: a referência é a admitância normalizada $y_L = -\Gamma_L$ (rotação de $180^\circ$ em relação à impedância) e a interseção é buscada com o círculo de \textbf{condutância unitária} ($g=1$). O toco fornece uma susceptância $b_s$ que cancela a susceptância do ponto de interseção:
+\[
+y_s = -j\,\text{Im}(y_{\text{interseção}})
+\]
+
+\section{Toco em Série}
+
+Quando \textbf{Em Série} é selecionado, o procedimento trabalha diretamente no plano da \textbf{impedância}: a referência é $\Gamma_L$ e a interseção é buscada com o círculo de \textbf{resistência unitária} ($r=1$). O toco fornece uma reatância $x_s$ que cancela a reatância do ponto de interseção:
+\[
+z_s = -j\,\text{Im}(z_{\text{interseção}})
+\]
+
+\section{Terminação: Curto-Circuito vs. Aberto}
+
+A terminação do toco define apenas o \textbf{ponto de referência angular} a partir do qual o comprimento físico do toco $L_t$ é medido sobre o próprio diagrama (já que um toco em curto-circuito parte da borda direita do diagrama, $\Gamma=+1$, enquanto um toco em aberto parte da borda esquerda, $\Gamma=-1$, ou vice-versa, dependendo da conexão):
+
+\begin{itemize}
+    \item \textbf{Curto-Circuito}: o toco começa em impedância (ou admitância) nula/infinita, conforme a conexão;
+    \item \textbf{Aberto}: ponto de referência diametralmente oposto ao do curto-circuito.
+\end{itemize}
+
+A reatância ou susceptância necessária ($x_s$ ou $b_s$) é a mesma em ambos os casos; o que muda é apenas o comprimento físico do toco necessário para produzi-la, já que tocos em curto-circuito e em aberto têm comportamentos de entrada complementares ao longo do seu comprimento.
+
+\section{Botão Casar Toco}
+
+Ao clicar em \textbf{Casar Toco}, o programa, para a combinação selecionada:
+
+\begin{enumerate}
+    \item Plota o círculo de resistência (ou condutância) unitária sobre a carta;
+    \item Marca os dois pontos de interseção com a circunferência de SWR (\textbf{A} e \textbf{B}, em laranja), com linhas tracejadas até a origem;
+    \item Marca, para cada solução, o ponto correspondente à reatância/susceptância necessária do toco (marcadores \textbf{x} em ciano);
+    \item Marca o ponto de referência (curto-circuito ou aberto) usado para medir o comprimento do toco;
+    \item Exibe, no painel \textbf{Casamento por Toco}, para cada solução (A e B):
+    \begin{itemize}
+        \item $D$: distância da carga até o ponto de inserção do toco, em fração de $\lambda$;
+        \item $L_t$: comprimento do próprio toco, em fração de $\lambda$;
+        \item $y_s$ ou $z_s$: susceptância ou reatância normalizada fornecida pelo toco.
+    \end{itemize}
+    \item Exibe, abaixo dos resultados, uma imagem ilustrativa do tipo de toco selecionado (série ou paralelo).
+\end{enumerate}
+
+\section{Validações}
+
+O botão \textbf{Casar Toco} não possui campos numéricos próprios. Ele reutiliza o ponto de impedância normalizada já validado e plotado no grupo \textbf{Impedância}. Caso nenhuma impedância tenha sido plotada ainda, nenhuma ação é realizada.
+
+\section{Fluxo de Uso Recomendado}
+
+\begin{enumerate}
+    \item Plote a impedância de carga no grupo \textbf{Impedância} (botão \textbf{Zc});
+    \item Selecione a conexão desejada (\textbf{Em Série} ou \textbf{Em Paralelo}) e a terminação (\textbf{Curto-Circuito} ou \textbf{Aberto});
+    \item Clique em \textbf{Casar Toco} para obter as duas soluções possíveis (A e B), com as respectivas distâncias e comprimentos de toco;
+    \item Compare as soluções A e B e escolha a mais adequada ao projeto (geralmente a de menor distância $D$ e/ou menor comprimento de toco $L_t$).
+\end{enumerate}

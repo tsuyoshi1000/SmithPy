@@ -1,0 +1,151 @@
+\chapter{A interface (\texttt{main.py})}
+\label{cap:interface}
+
+\section{Ordem de construção da \texttt{MainWindow}}
+
+O \code{__init__} da \fn{MainWindow} é longo, mas segue uma ordem fixa:
+\begin{enumerate}
+  \item \textbf{Widgets}: cria todos os campos (\code{QLineEdit} com valor padrão),
+        botões e \textit{combos}, já ligando cada \code{clicked} ao seu método.
+  \item \textbf{Tooltips}: dicas de cada campo (aceitam HTML, como \code{<sub>}).
+  \item \textbf{Carta e botões da barra superior}: cria o \fn{SmithChartView} e injeta os callbacks.
+  \item \textbf{Funções auxiliares de layout} (definidas \emph{dentro} do \code{__init__}).
+  \item \textbf{Linhas} (\code{QHBoxLayout}) de cada grupo e os \textbf{grupos} (\code{QGroupBox}).
+  \item \textbf{Painéis de resultado}, inicialmente invisíveis.
+  \item \textbf{Painel esquerdo} (coluna com tudo) dentro de um \code{QScrollArea} de 395\,px.
+  \item \textbf{Layout principal}: painel esquerdo + carta (que ocupa o resto).
+  \item \textbf{Folha de estilo} e zoom inicial.
+\end{enumerate}
+
+\section{Funções auxiliares de layout}
+\begin{description}[style=nextline]
+  \item[\fn{_hrow()}] Cria um \code{QHBoxLayout} sem margens, alinhado à esquerda.
+  \item[\fn{_group(title, *rows)}] Cria um \code{QGroupBox} com título e empilha as linhas.
+  \item[\fn{_li(label, input)}] Junta um rótulo e um campo num \code{QFrame} com borda
+        (\code{objectName = "inputPair"}), para parecer um campo só. Guarda o rótulo em
+        \code{frame.label_widget}, para que os botões $\rightleftarrows$ possam trocar o texto depois.
+  \item[\fn{_res_row(label, value)}] Linha ``rótulo \ldots{} valor'' alinhada à direita.
+  \item[\fn{_res_block(value)}] Bloco de texto livre (monoespaçado, com quebra de linha).
+  \item[\fn{_res_group(title, *rows)}] \code{QGroupBox} de resultado, criado \textbf{invisível}.
+\end{description}
+
+\section{Disposição do painel esquerdo}
+De cima para baixo: barra de botões; painel ``Ângulo entre Retas''; grupos de
+entrada (Impedância, Linha de Transmissão, Toco Simples, LT com Perdas, Toco
+Duplo); painéis de resultado (Impedância/Admitância, Coeficiente de Reflexão,
+Linha de Transmissão, $\Gamma(z)$ com Perdas, Casamento por Toco, Toco Duplo);
+legenda dos Parâmetros; imagem do toco. Os painéis de resultado só aparecem
+quando há algo a mostrar (\code{setVisible(True)} nos \code{_update_res_*}) e são
+escondidos por \fn{_hide_all_res_panels} ao recalcular a impedância ou resetar.
+
+A imagem do toco (\fn{_show_stub_image}) é carregada de \texttt{images/} e
+redimensionada para 365\,px de largura com \code{Qt.SmoothTransformation}.
+
+\section{Validação das entradas}
+\label{sec:validacao}
+
+Dois níveis:
+\begin{enumerate}
+  \item \textbf{Formato}: \code{float(texto)} dentro de \code{try/except ValueError}. Se o
+        texto não for número, o método simplesmente retorna, \emph{sem} mensagem.
+  \item \textbf{Regra física}: \code{QMessageBox.warning} com uma explicação.
+\end{enumerate}
+
+\begin{longtable}{@{}p{3.3cm}p{4.2cm}p{7.5cm}@{}}
+\toprule
+\textbf{Ação} & \textbf{Regra} & \textbf{Observação} \\
+\midrule
+\endhead
+Zc (impedância) & $Z_0>0$, $R_L\ge0$ & $X_L$ livre (positivo = indutivo). \\
+Zc (admitância) & $Y_0>0$, $G_L\ge0$, $y_L\ne0$ & \\
+$\ell/\lambda$ & $0<u\le1$, $\ell\ge0$, $f>0$ & $f=0$ é rejeitado ($\lambda=u\,c/f$ não existiria). \\
+Zent, Vmáx/Vmín & $\ell/\lambda\ge0$ & \\
+$\Gamma(z)$ perdas & $z,\alpha,\beta\ge0$ & $z>100$ gera aviso e é limitado a 100\,m. \\
+Toco duplo & $d_1,d_2\ge0$; $Y_0$ ou $Z_0>0$; $G_L$ ou $R_L\ge0$; $z_L\ne0$ & \\
+\bottomrule
+\end{longtable}
+
+\section{Folha de estilo}
+\label{sec:estilo}
+A aparência é definida por um único \code{setStyleSheet} com seletores do tipo CSS.
+Paleta principal:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Cor} & \textbf{Código} & \textbf{Uso} \\
+\midrule
+\textcolor[HTML]{F0F4F8}{\rule{1.2em}{0.8em}} & \texttt{\#f0f4f8} & Fundo da janela \\
+\fcolorbox{black!30}{white}{\rule{0pt}{0.55em}\hspace{0.9em}} & \texttt{\#ffffff} & Fundo dos grupos e campos \\
+\textcolor[HTML]{C7D3DF}{\rule{1.2em}{0.8em}} & \texttt{\#c7d3df} & Bordas dos grupos \\
+\textcolor[HTML]{E8EEF5}{\rule{1.2em}{0.8em}} & \texttt{\#e8eef5} & Botões \\
+\textcolor[HTML]{0F4C81}{\rule{1.2em}{0.8em}} & \texttt{\#0f4c81} & Botão ``ligado'' (\code{:checked}), alça do slider, botão INICIAR \\
+\textcolor[HTML]{1164AA}{\rule{1.2em}{0.8em}} & \texttt{\#1164aa} & Foco, \textit{hover} de botões ligados \\
+\textcolor[HTML]{18202A}{\rule{1.2em}{0.8em}} & \texttt{\#18202a} & Texto \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Seletores com \texttt{\#nome} (por exemplo \texttt{QPushButton\#iconToolButton}) aplicam
+estilo só aos widgets com aquele \code{objectName}: os botões quadrados de ícone
+da barra superior e o $\rightleftarrows$. A fonte é Bahnschrift (com Segoe UI
+como alternativa).
+
+\section{Janela de Ajuda (\texttt{HelpDialog})}
+\label{sec:ajuda}
+
+\begin{itemize}
+  \item \code{TOPICS} é uma lista de pares (nome exibido, arquivo PDF em \texttt{manual/}).
+  \item Ao escolher um tópico (\fn{_on_topic_selected}), o PDF é carregado num
+        \code{QPdfDocument} e mostrado num \code{QPdfView} (modo várias páginas,
+        ajustado à largura). Se o arquivo não existir, aparece uma mensagem.
+  \item \fn{_on_pdf_status_changed}: quando o documento termina de carregar, o
+        visualizador pula para a página 1, para não herdar a rolagem do tópico anterior.
+\end{itemize}
+Os PDFs vêm de \texttt{manual/latex/topico\_*.tex}, um arquivo por tópico; o
+procedimento está em \arq{manual/README.txt}.
+
+\section{Tela inicial (\texttt{StartWindow})}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figuras/tela_inicial.png}
+  \caption{Tela inicial (janela de 1366\,$\times$\,768).}
+\end{figure}
+
+\begin{itemize}
+  \item Textos e tamanhos de fonte, definidos na folha de estilo da própria
+        \fn{StartWindow}: ``UNIVERSIDADE FEDERAL DO PARÁ'' (\texttt{\#topBadge}, 30\,px,
+        negrito), título ``SmithPy'' (\texttt{\#title}, 68\,px), subtítulo
+        (\texttt{\#subtitle}, 17\,px), botão INICIAR (\texttt{\#startButton}, 18\,px) e o
+        crédito ``Desenvolvido por\ldots'' (\texttt{\#developer}, 20\,px, itálico). Para mudar
+        um tamanho, basta alterar o \texttt{font-size} do seletor correspondente.
+  \item Fundo: \texttt{images/background.png} num \code{QLabel} posicionado atrás de
+        tudo (\code{lower()}). A cada \fn{resizeEvent}, a imagem é escalada com
+        \code{KeepAspectRatioByExpanding} (cobre a janela inteira) e recortada no centro.
+  \item Logos do topo: \texttt{ufpa\_logo.png} (300\,px de altura) e o logo do ITEC
+        (170\,px). O ITEC é carregado de \code{itec_logo.png}, versão de \code{1.jpg}
+        com o fundo branco removido; o \code{1.jpg} original fica como reserva.
+  \item Cartão central com título, subtítulo e botão \textbf{INICIAR}, que chama
+        \fn{open_main_window}.
+  \item Faixa abaixo do cartão com os logos da FEEB (130\,px) e do GEDAE (145\,px),
+        alturas com peso visual parecido entre os dois. Essas alturas valem para uma
+        janela de 1080\,px; a cada redimensionamento, \fn{_update_partner_logos} as
+        multiplica por $\text{altura da janela}/1080$ (entre 60\% e 100\%, em passos de
+        5\%, para não redesenhar a cada pixel), evitando que os logos invadam o cartão
+        e o crédito em telas menores. Os logos são carregados por \fn{load_logo}. Esse método prefere a versão \textbf{vetorial}
+        (\code{images/feeb_logo.svg}, \code{images/gedae_logo.svg}): o SVG é
+        desenhado por um \code{QSvgRenderer} num \code{QPixmap} transparente do tamanho
+        \emph{físico} da tela (altura $\times$ \code{devicePixelRatioF()}), o que deixa o
+        logo nítido em monitores com escala de 125\% ou 150\%. Se o SVG não existir, usa
+        o PNG transparente de mesmo nome.
+  \item Os arquivos \code{FEEB.png} e \code{GEDAE.png} são os originais, com fundo branco.
+        As versões transparentes e vetoriais foram geradas a partir deles: o branco
+        externo virou transparência (no GEDAE, as faixas brancas entre os anéis foram
+        preservadas) e o SVG foi obtido por traçado automático (\textit{vtracer}). Por
+        isso, os SVGs são uma aproximação fiel, mas não são os arquivos vetoriais
+        oficiais das instituições.
+  \item Os métodos \fn{load_background}, \fn{load_ufpa_logo}, \fn{load_itec_logo}
+        e \fn{load_app_icon} seguem o mesmo padrão: tentar uma lista de caminhos
+        candidatos e devolver o primeiro que existir e carregar sem erro.
+\end{itemize}

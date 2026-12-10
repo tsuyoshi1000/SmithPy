@@ -1,0 +1,38 @@
+# Ambiente virtual e cache do Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Saídas do build (vão para as Releases do GitHub, não para o código)
+build/
+dist/
+installer_output/
+
+# Arquivos auxiliares do LaTeX (os PDFs finais ficam em manual/ e documentacao_tecnica/)
+*.aux
+*.log
+*.log_out
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# cópias dos PDFs compiladas dentro de manual/latex/ (as usadas pelo programa ficam em manual/)
+manual/latex/*.pdf
+
+# Imagens salvas pelo botão Salvar do programa com o nome padrão
+/smith_chart*.png
+/smith_chart*.jpg
+/smith_chart*.pdf
+/smith_chart*.svg
+
+# Configurações locais de editor e ferramentas
+.vscode/
+.claude/
+.idea/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

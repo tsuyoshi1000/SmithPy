@@ -1,0 +1,132 @@
+\chapter{Casamento por Toco Duplo}
+
+\section{Visão Geral}
+
+O grupo \textbf{Toco Duplo} (Curto-Circuito/Paralelo) projeta um casador de impedância com \textbf{dois tocos em paralelo} (\textit{double-stub matching}), terminados em curto-circuito, a única combinação atualmente implementada no programa. Diferentemente do toco simples, o toco duplo \textbf{não exige} um deslocamento livre da carga até o ponto de casamento: as distâncias entre carga e tocos são fixas (definidas pelo projetista, em geral múltiplos de $\lambda/8$), o que facilita a construção física do casador, especialmente quando a carga é fixa e não pode ser deslocada.
+
+Duas distâncias entram no projeto: $d_1$, entre a carga e o \textbf{toco 1} (o mais próximo dela), e $d_2$, entre o \textbf{toco 1} e o \textbf{toco 2} (o mais próximo do gerador). O programa permite ajustar as duas independentemente.
+
+Esta funcionalidade trabalha diretamente com a \textbf{admitância de carga}, informada pelo usuário, e \textbf{não depende} do ponto plotado no grupo \textbf{Impedância}.
+
+\section{Campos de Entrada}
+
+\begin{itemize}
+    \item \textbf{$Y_0$}: admitância característica da linha, em siemens (S). Deve ser um valor estritamente positivo;
+    \item \textbf{$G_L$}: parte real da admitância de carga (condutância), em siemens. Não pode ser negativa;
+    \item \textbf{$B_L$}: parte imaginária da admitância de carga (susceptância), em siemens. Pode ser \textbf{positiva} ou \textbf{negativa};
+    \item \textbf{$d_1(\lambda)$}: distância entre a carga e o \textbf{toco 1} (o mais próximo dela), em fração de $\lambda$. Não pode ser negativa;
+    \item \textbf{$d_2(\lambda)$}: distância entre o \textbf{toco 1} e o \textbf{toco 2}, em fração de $\lambda$. Não pode ser negativa.
+\end{itemize}
+
+A admitância de carga normalizada, calculada diretamente a partir dos valores informados, é:
+\[
+y_L = \frac{G_L + jB_L}{Y_0}
+\]
+Como o procedimento de casamento (Passos 1 a 4, adiante) trabalha sempre no \textbf{plano de referência do toco 1}, o programa desloca $y_L$ até esse plano antes de iniciar os cálculos, girando o coeficiente de reflexão correspondente no sentido horário (rumo ao gerador) pelo ângulo elétrico de $d_1$:
+\[
+\Gamma_L^{(1)} = \Gamma(y_L)\, e^{-j\,4\pi d_1/\lambda}, \qquad y_L^{(1)} = \frac{1+\Gamma_L^{(1)}}{1-\Gamma_L^{(1)}}
+\]
+Como essa rotação preserva o módulo de $\Gamma$, o ponto $Y_L$ plotado sobre a carta se desloca exatamente ao longo do \textbf{círculo de SWR constante} da carga à medida que $d_1$ é alterado. Quando $d_1 = 0$, tem-se $y_L^{(1)} = y_L$, pois a carga está exatamente no plano do toco 1. É esse valor $y_L^{(1)}$, e não o $y_L$ original, que alimenta os Passos 1 a 4 descritos a seguir.
+
+\subsection*{Botão de Alternância ($\rightleftarrows$): Entrada por Impedância}
+Ao lado dos campos de entrada, o botão $\rightleftarrows$ permite informar a carga como \textbf{impedância} em vez de admitância:
+\begin{itemize}
+    \item \textbf{Desativado} (padrão): os campos representam admitância ($Y_0$, $G_L$, $B_L$);
+    \item \textbf{Ativado}: os mesmos três campos passam a representar impedância ($Z_0$, $R_L$, $X_L$, em ohms), e o programa converte automaticamente para a admitância normalizada equivalente antes de executar o procedimento:
+\[
+z_L = \frac{R_L + jX_L}{Z_0}, \qquad y_L = \frac{1}{z_L}
+\]
+\end{itemize}
+Os rótulos dos campos e as dicas de contexto mudam conforme o modo selecionado. O restante do procedimento (Passos 1 a 4) funciona de forma idêntica, independentemente do modo de entrada escolhido.
+
+\section{Procedimento em 4 Passos}
+
+O casamento por toco duplo é apresentado de forma \textbf{guiada}, em quatro passos sequenciais, navegáveis pelos botões \textbf{$\blacktriangleleft$ Voltar} e \textbf{Avançar $\blacktriangleright$}. O rótulo \textbf{Passo:} indica o passo atual.
+
+\subsection*{Passo 1: Posicionamento dos Tocos e Região Proibida}
+São desenhados dois círculos de condutância unitária ($g=1$, no plano de admitância), em cores diferentes para facilitar a distinção:
+\begin{itemize}
+    \item O círculo do \textbf{toco 2} (mais próximo do gerador), em \textbf{vermelho}, na posição padrão;
+    \item O círculo do \textbf{toco 1} (mais próximo da carga), em \textbf{azul-petróleo}, \textbf{rotacionado} em sentido anti-horário por um ângulo $\theta = d_2\,(\lambda)\times 4\pi$ rad em relação ao toco 2. Essa rotação representa o deslocamento de fase ao longo da distância $d_2$ entre os dois tocos.
+\end{itemize}
+O ponto $y_L^{(1)}$, que é a admitância de carga já transferida para o plano do toco 1 conforme $d_1$ (veja a seção \textbf{Campos de Entrada}), também é marcado sobre a carta, em magenta. Alterar $d_1$ desloca esse ponto ao longo do círculo de SWR constante; alterar $d_2$ gira o círculo do toco 1 em torno da origem.
+
+Além disso, o programa identifica e \textbf{hachura} a \textbf{região proibida}: uma área circular junto ao extremo direito da carta (próxima a $\Gamma=1$) na qual nenhuma admitância de carga pode ser casada com o espaçamento $d_2$ informado, pois o círculo de condutância constante de $y_L^{(1)}$ deixa de tangenciar/cruzar o círculo do toco 1 em dois pontos. Essa região corresponde a todos os valores de condutância
+\[
+g > g_{\text{crítico}}, \qquad g_{\text{crítico}} = \frac{2}{1-\cos\theta}
+\]
+independentemente da susceptância $b_L$. Caso o ponto $y_L^{(1)}$ caia dentro da região hachurada, o programa exibe um aviso indicando que não há solução de toco duplo para o $d_2$ escolhido. Nesse caso, ajuste a distância $d_2$ entre os tocos, a distância $d_1$ até o toco 1, ou reposicione a carga, antes de prosseguir para o Passo 2.
+
+\subsubsection*{De onde vem a fórmula de $g_{\text{crítico}}$?}
+O círculo do toco 1 (centro $0{,}5\,e^{j\theta}$, raio $0{,}5$) e um círculo de condutância constante $g$ (centro $\frac{g}{g+1}$, raio $\frac{1}{g+1}$, ambos sobre o eixo real) deixam de se interceptar exatamente quando ficam \textbf{tangentes} entre si. A partir daí, para valores de $g$ ainda maiores, não há mais interseção. Impondo a condição de tangência (distância entre os centros igual à soma/diferença dos raios) e resolvendo para $g$, chega-se a
+\[
+g_{\text{crítico}} = 1 + \cot^2\!\left(\frac{\theta}{2}\right) = \csc^2\!\left(\frac{\theta}{2}\right) = \frac{1}{\sin^2(\theta/2)} = \frac{2}{1-\cos\theta},
+\]
+onde a última igualdade usa a identidade do arco-metade $1-\cos\theta = 2\sin^2(\theta/2)$. Essa é a mesma expressão clássica do projeto de toco duplo (com $\theta/2 = \beta d_2$, o comprimento elétrico físico da separação $d_2$ entre os tocos) encontrada em livros-texto de micro-ondas.
+
+\subsection*{Passo 2: Interseção com o Círculo de Condutância da Carga}
+É traçado, em azul, o círculo de condutância constante $g = \text{Re}\{y_L^{(1)}\}$ (a condutância da carga já no plano do toco 1, que se mantém constante ao adicionarmos o toco 1 em paralelo). Pequenas setas ao longo desse círculo indicam o sentido em que ele deve ser percorrido, sempre no \textbf{sentido anti-horário}. A interseção desse círculo com o círculo do \textbf{toco 1} (calculado no Passo 1) fornece dois pontos candidatos, \textbf{P1} e \textbf{P2}.
+
+A admitância no toco 1, em cada solução, é obtida subtraindo a admitância de carga $Y_L^{(1)}$ da admitância no ponto de interseção encontrado:
+\[
+Y_{s1} = P1 - Y_L^{(1)} \qquad \text{ou} \qquad Y_{s1} = P2 - Y_L^{(1)}
+\]
+Como $P1$, $P2$ e $Y_L^{(1)}$ têm a mesma parte real (todos sobre o círculo $g=\text{Re}\{y_L^{(1)}\}$), o resultado $Y_{s1}$ é sempre puramente imaginário: a susceptância que o toco 1 deve fornecer.
+
+\subsection*{Passo 3: Transferência para o Plano do Toco 2}
+Os pontos P1 e P2 (já com o toco 1 adicionado) são girados em sentido \textbf{horário} pelo mesmo ângulo $\theta$ usado no Passo 1, simulando o deslocamento físico ao longo da distância $d_2$ entre os tocos, resultando nos pontos \textbf{P1'} e \textbf{P2'}, agora sobre o círculo de condutância unitária do toco 2. As circunferências de SWR constante (laranja para a solução A e violeta para a solução B), centradas na origem, também são traçadas, com setas indicando o \textbf{sentido horário} desse deslocamento.
+
+A admitância necessária do \textbf{toco 2}, em cada solução, é a diferença entre o ponto de casamento $O = 1+j0$ (centro da carta) e a admitância em $P1'$ ou $P2'$:
+\[
+Y_{s2} = O - P1' \qquad \text{ou} \qquad Y_{s2} = O - P2'
+\]
+Como $P1'$ e $P2'$ estão sobre o círculo $g=1$ (mesma parte real de $O$), $Y_{s2}$ também é sempre puramente imaginário.
+
+\subsection*{Passo 4: Comprimentos dos Tocos}
+Para cada solução (\textbf{A}, a partir de P1/P1', e \textbf{B}, a partir de P2/P2'), o programa calcula o comprimento físico de cada toco em curto-circuito que produz a susceptância requerida. Para um toco em curto-circuito de comprimento $L$ (em $\lambda$), a admitância de entrada é puramente imaginária e seu ângulo sobre a carta determina $L$:
+\[
+L = \frac{-\angle\Gamma(jb)}{4\pi} \ \ (\text{mod}\ 1)
+\]
+São exibidos os comprimentos $L_{s1}$ e $L_{s2}$ e as susceptâncias $Y_{s1}$ e $Y_{s2}$ de cada toco, para as duas soluções A e B.
+
+\subsubsection*{De onde vem a fórmula de $L$?}
+Um toco em curto-circuito de comprimento nulo ($L=0$) tem admitância $y \rightarrow \infty$ (curto-circuito), que corresponde, no plano de admitância usado pelo programa ($\Gamma = \frac{y-1}{y+1}$), ao ponto $\Gamma = +1$ (extremo direito da carta, ângulo $0^\circ$), que é o ponto de partida do toco. À medida que se percorre uma distância física $L$ ao longo do toco (afastando-se do curto-circuito), o ponto $\Gamma$ gira no \textbf{sentido horário} (rumo ao gerador) pelo ângulo elétrico $4\pi(L/\lambda)$, exatamente como em qualquer segmento de linha de transmissão:
+\[
+\Gamma_{\text{toco}}(L) = 1\cdot e^{-j\,4\pi(L/\lambda)}
+\]
+Basta então igualar esse ângulo ao ângulo do ponto-alvo $\Gamma(jb) = \frac{jb-1}{jb+1}$ (a susceptância $Y_{s1}$ ou $Y_{s2}$ encontrada nos Passos 2 e 3) e isolar $L$, o que resulta na fórmula usada pelo programa.
+
+\paragraph{Interpretação gráfica direta (sem calcular o ângulo).} Como $Y_{s1}$ e $Y_{s2}$ são sempre \textbf{puramente imaginárias} (susceptância pura, parte real nula), os pontos correspondentes caem sempre exatamente sobre a \textbf{borda externa} da carta ($|\Gamma|=1$, círculo de condutância nula $g=0$), e nunca no interior do diagrama. Isso permite obter $L$ diretamente por leitura gráfica, sem nenhum cálculo de ângulo:
+\begin{enumerate}
+    \item Localize, na borda da carta, o ponto onde a reta traçada a partir da origem até $Y_{s1}$ (ou $Y_{s2}$) cruza a circunferência externa;
+    \item Leia o valor correspondente a esse ponto na escala roxa de comprimentos de onda, a escala rumo ao gerador impressa ao redor da borda, que é a mesma usada para deslocamentos ao longo de uma linha de transmissão. Nessa escala, o ponto de partida do toco, $\Gamma=+1$ (extremo direito, referência do curto-circuito), corresponde a $0{,}250\lambda$;
+    \item O comprimento do toco é a diferença entre as duas leituras, contada no sentido horário a partir de $\Gamma=+1$:
+\[
+L = \text{leitura} - 0{,}250\lambda,
+\]
+    somando $0{,}5\lambda$ se o resultado for negativo. Por exemplo, uma leitura de $0{,}2986\lambda$ dá $L = 0{,}0486\lambda$, e uma leitura de $0{,}0500\lambda$ dá $L = 0{,}0500 - 0{,}250 + 0{,}5 = 0{,}300\lambda$.
+\end{enumerate}
+Ou seja, o arco percorrido no sentido horário sobre a borda do diagrama, de $\Gamma=+1$ até os pontos $Y_{s1}$/$Y_{s2}$, \textbf{é}, por construção, o próprio comprimento do toco expresso na escala de $\lambda$. O cálculo do ângulo de $\Gamma$ feito internamente pelo programa é apenas a versão numérica dessa mesma leitura gráfica.
+
+\section{Validações}
+
+\begin{itemize}
+    \item $Y_0$ deve ser estritamente positivo; do contrário, um pop-up de aviso é exibido;
+    \item $G_L$ não pode ser negativa;
+    \item $d_1(\lambda)$ não pode ser negativa;
+    \item $d_2(\lambda)$ não pode ser negativa;
+    \item $B_L$ pode assumir valores negativos (carga capacitiva) sem restrição.
+\end{itemize}
+
+Caso o círculo de condutância da carga não intercepte o círculo do toco 1 (Passo 2), o programa informa que não há solução para os parâmetros fornecidos, sugerindo o ajuste de $d_1$, $d_2$ ou da carga. Esse mesmo cenário de impossibilidade já pode ser identificado visualmente no Passo 1, através da região proibida hachurada: se $y_L^{(1)}$ estiver dentro dela, o Passo 2 necessariamente não encontrará interseção.
+
+\section{Fluxo de Uso Recomendado}
+
+\begin{enumerate}
+    \item Informe $Y_0$, $G_L$, $B_L$ e as distâncias $d_1(\lambda)$ (carga → toco 1) e $d_2(\lambda)$ (toco 1 → toco 2);
+    \item Clique em \textbf{Avançar $\blacktriangleright$} repetidamente para percorrer os quatro passos do procedimento, observando a construção gráfica em cada etapa;
+    \item Use \textbf{$\blacktriangleleft$ Voltar} para revisar um passo anterior, caso necessário;
+    \item No Passo 4, anote os comprimentos $L_{s1}$ e $L_{s2}$ de uma das soluções (A ou B) para o projeto físico dos tocos.
+\end{enumerate}
+
+\textbf{Dica:} para testar novos valores de $Y_0$, $G_L$, $B_L$, $d_1(\lambda)$ ou $d_2(\lambda)$ do zero, não é preciso navegar de volta pelos quatro passos. Basta clicar no botão \textbf{Resetar} ($\circlearrowleft$, na barra superior) para limpar a carta e reiniciar o procedimento diretamente no passo zero.

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Se você usar este software, por favor cite-o como abaixo."
+title: "SmithPy: Carta de Smith interativa para o ensino de linhas de transmissão"
+type: software
+authors:
+  - family-names: "Yoshikawa"
+    given-names: "Tsuyoshi Farias"
+    affiliation: "Universidade Federal do Pará (UFPA), Faculdade de Engenharias Elétrica e Biomédica (FEEB)"
+version: "1.0"
+license: MIT
+keywords:
+  - smith chart
+  - transmission lines
+  - impedance matching
+  - RF
+  - education
+
+repository-code: "https://github.com/tsuyoshi1000/SmithPy"
+url: "https://github.com/tsuyoshi1000/SmithPy"

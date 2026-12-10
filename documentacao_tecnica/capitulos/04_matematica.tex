@@ -1,0 +1,719 @@
+\chapter{Fundamentos matemáticos}
+\label{cap:matematica}
+
+Este capítulo apresenta, com deduções, toda a teoria implementada no programa.
+Cada seção termina indicando \textbf{onde a fórmula aparece no código}.
+
+% =====================================================================
+\section{Normalização}
+\label{sec:normalizacao}
+
+Uma linha de transmissão tem impedância característica $Z_0$ (real, em
+ohms). A carta de Smith não trabalha com ohms, e sim com valores
+\textbf{normalizados}:
+\[
+z = \frac{Z}{Z_0} = r + jx, \qquad
+y = \frac{Y}{Y_0} = \frac{1}{z} = g + jb, \qquad Y_0 = \frac{1}{Z_0}.
+\]
+$r$ é a resistência normalizada, $x$ a reatância normalizada, $g$ a condutância
+normalizada e $b$ a susceptância normalizada. Normalizar permite que \emph{uma
+mesma carta} sirva para qualquer $Z_0$.
+
+\begin{exemplo}
+$z_L = \dfrac{40 + j30}{100} = 0{,}4 + j0{,}3$ \quad e \quad
+$y_L = \dfrac{1}{0{,}4+j0{,}3} = \dfrac{0{,}4 - j0{,}3}{0{,}4^2+0{,}3^2} = 1{,}6 - j1{,}2$.
+\end{exemplo}
+
+\begin{ondecodigo}
+\fn{SmithChartView.plot_impedance}: \code{zL = (RL + 1j * XL) / Z0}.
+No modo admitância da \fn{MainWindow.plot}: \code{yL_norm = complex(v1, v2) / v0} e
+\code{zL_norm = 1.0 / yL_norm}; a carta então recebe \code{plot_impedance(1.0, zL.real, zL.imag)},
+pois o valor já está normalizado.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Coeficiente de reflexão $\Gamma$}
+\label{sec:gamma}
+
+Numa linha terminada por uma carga $Z_L$, a onda que chega à carga é
+parcialmente refletida. A razão entre a tensão refletida e a incidente na carga
+é o \textbf{coeficiente de reflexão}:
+\[
+\boxed{\;\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0} = \frac{z - 1}{z + 1}\;}
+\qquad\Longleftrightarrow\qquad
+\boxed{\;z = \frac{1 + \Gamma}{1 - \Gamma}\;}
+\]
+A segunda fórmula é obtida isolando $z$: $\Gamma(z+1) = z-1 \Rightarrow
+z(1-\Gamma) = 1+\Gamma$.
+
+Propriedades que tornam a carta possível:
+\begin{itemize}
+  \item Para qualquer carga passiva ($r\ge 0$), $|\Gamma|\le 1$. Todo o semiplano
+        direito do plano $z$ (infinito) cabe dentro do \textbf{disco unitário} do plano $\Gamma$.
+  \item $z = 1$ (casado) $\Rightarrow \Gamma = 0$ (centro da carta).
+  \item $z = 0$ (curto-circuito) $\Rightarrow \Gamma = -1$ (extremo esquerdo).
+  \item $z = \infty$ (circuito aberto) $\Rightarrow \Gamma = +1$ (extremo direito).
+  \item $z = jx$ (reatância pura) $\Rightarrow |\Gamma| = 1$ (borda da carta).
+\end{itemize}
+
+A transformação $z\mapsto\Gamma$ é uma \emph{transformação de Möbius} (ou
+bilinear). Uma propriedade conhecida dessas transformações é que elas levam
+retas e círculos em retas e círculos. Por isso, as retas $r=\text{cte}$ e
+$x=\text{cte}$ do plano $z$ viram os círculos que formam a carta.
+
+\begin{ideia}[A carta de Smith \emph{é} o plano $\Gamma$]
+O desenho da carta é apenas o plano complexo $\Gamma = u + jv$ com uma grade
+sobreposta. No código, a coordenada $x$ da tela \textbf{é} $\operatorname{Re}\Gamma$ e a
+coordenada $y$ \textbf{é} $\operatorname{Im}\Gamma$. Para plotar uma impedância,
+calcula-se $\Gamma$ e coloca-se um ponto em $(\operatorname{Re}\Gamma,\operatorname{Im}\Gamma)$.
+Para ler a impedância de um ponto da tela, aplica-se $z=(1+\Gamma)/(1-\Gamma)$.
+\end{ideia}
+
+\begin{exemplo}
+$\Gamma_L = \dfrac{0{,}4+j0{,}3-1}{0{,}4+j0{,}3+1} = \dfrac{-0{,}6+j0{,}3}{1{,}4+j0{,}3}
+= -0{,}36585 + j0{,}29268$, \quad
+$|\Gamma_L| = 0{,}468521$, \quad $\angle\Gamma_L = 141{,}34^\circ$.
+\end{exemplo}
+
+\begin{ondecodigo}
+\arq{smith\_math.py}:
+\begin{lstlisting}
+def gamma_from_z(z, z0=1.0):
+    return _match_shape(_tf.zl_2_Gamma0(z0, z), z)      # (z - z0)/(z + z0)
+
+def z_from_gamma(gamma, z0=1.0):
+    return _match_shape(_tf.Gamma0_2_zl(z0, gamma), gamma)  # z0(1+G)/(1-G)
+\end{lstlisting}
+Como os valores já estão normalizados, usa-se sempre \code{z0=1}.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Os círculos da carta}
+\label{sec:circulos}
+
+Escrevendo $\Gamma = u + jv$ e substituindo em $z = (1+\Gamma)/(1-\Gamma)$:
+\[
+r + jx = \frac{(1+u) + jv}{(1-u) - jv}
+       = \frac{\big[(1+u)+jv\big]\big[(1-u)+jv\big]}{(1-u)^2 + v^2}
+       = \frac{1 - u^2 - v^2}{(1-u)^2+v^2} + j\,\frac{2v}{(1-u)^2+v^2}.
+\]
+
+\subsection*{Círculos de resistência constante}
+Igualando a parte real a uma constante $r$ e reorganizando:
+\[
+r\big[(1-u)^2+v^2\big] = 1-u^2-v^2
+\;\Longrightarrow\;
+\boxed{\left(u - \frac{r}{1+r}\right)^2 + v^2 = \left(\frac{1}{1+r}\right)^2}
+\]
+É um círculo de \textbf{centro} $\big(\tfrac{r}{1+r},\,0\big)$ e \textbf{raio}
+$\tfrac{1}{1+r}$. Todos passam pelo ponto $\Gamma=+1$. O caso $r=0$ é a borda
+($|\Gamma|=1$) e $r=1$ é o círculo de centro $0{,}5$ e raio $0{,}5$, que passa pelo centro da carta.
+
+\subsection*{Círculos de reatância constante}
+Igualando a parte imaginária a $x$:
+\[
+x\big[(1-u)^2+v^2\big] = 2v
+\;\Longrightarrow\;
+\boxed{(u-1)^2 + \left(v - \frac{1}{x}\right)^2 = \left(\frac{1}{x}\right)^2}
+\]
+Centro $\big(1,\,\tfrac{1}{x}\big)$ e raio $\tfrac{1}{|x|}$. Só o arco dentro do
+disco unitário é usado. $x>0$ (indutivo) fica na metade de cima e $x<0$
+(capacitivo) na de baixo.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=3]
+  \begin{scope}
+    \clip (0,0) circle (1);
+    \foreach \x in {0.5,1,2} {
+      \draw[blue!70, thick] (1,{1/\x}) circle ({1/\x});
+      \draw[blue!70, thick] (1,{-1/\x}) circle ({1/\x});
+    }
+  \end{scope}
+  \foreach \r/\c in {0.5/red!70, 1/red, 2/red!60!black} {
+     \draw[\c, thick] ({\r/(1+\r)},0) circle ({1/(1+\r)});
+  }
+  \draw[very thick] (0,0) circle (1);
+  \draw[black!50] (-1.15,0) -- (1.15,0);
+  \tikzset{rot/.style={font=\footnotesize, fill=white, inner sep=1pt}}
+  \fill[green!50!black] (0,0) circle (0.025);
+  \node[rot, anchor=south west, text=green!40!black] at (0.01,0.015) {$\Gamma=0$};
+  \node[font=\footnotesize, left] at (-1.02,0) {$\Gamma=-1$\ (curto)};
+  \node[font=\footnotesize, right] at (1.02,0) {$\Gamma=+1$\ (aberto)};
+  % rotulos de r: logo abaixo do eixo, a esquerda de onde cada circulo cruza o eixo
+  \node[rot, text=red!70, anchor=north east] at (-0.345,-0.015) {$r=0{,}5$};
+  \node[rot, text=red, anchor=north east] at (-0.012,-0.015) {$r=1$};
+  \node[rot, text=red!60!black, anchor=north east] at (0.322,-0.015) {$r=2$};
+  % rotulos de x: fora do disco, junto a ponta de cada arco
+  \node[blue!70, font=\footnotesize, above] at (0,1.0) {$x=+1$};
+  \node[blue!70, font=\footnotesize, below] at (0,-1.0) {$x=-1$};
+  \node[blue!70, font=\footnotesize, anchor=south east] at (-0.62,0.82) {$x=+0{,}5$};
+  \node[blue!70, font=\footnotesize, anchor=south west] at (0.62,0.82) {$x=+2$};
+  % ponto exemplo
+  \fill[blue] (-0.36585,0.29268) circle (0.03);
+  \node[rot, text=blue, anchor=south east] at (-0.39,0.31) {$z_L=0{,}4+j0{,}3$};
+\end{tikzpicture}
+\caption{Círculos de $r$ constante (vermelho) e arcos de $x$ constante (azul).
+O ponto azul é o exemplo-guia.}
+\label{fig:circulos}
+\end{figure}
+
+\begin{ondecodigo}
+A carta estática \textbf{não} usa as fórmulas de centro/raio. Ela gera cada
+curva por amostragem: fixa $r$, varre $x$ de $-50$ a $50$ (4000 pontos),
+converte cada $z$ em $\Gamma$ e liga os pontos (\fn{draw_chart}, \S\ref{sec:grade}).
+Isso é mais simples e já recorta automaticamente os arcos de $x$ dentro do disco.
+
+As fórmulas fechadas aparecem onde é preciso fazer \emph{geometria}: no toco
+simples (círculo $r=1$: centro $0{,}5$, raio $0{,}5$) e no toco duplo (círculo de
+$g$ constante: \code{cg_cx = gL/(gL+1)}, \code{cg_r = 1/(gL+1)}).
+\end{ondecodigo}
+
+% =====================================================================
+\section{Admitância na carta: $\Gamma_y = -\Gamma$}
+\label{sec:admitancia}
+
+Definindo o ``coeficiente de reflexão da admitância'' com a mesma fórmula,
+$\Gamma_y = (y-1)/(y+1)$, e substituindo $y = 1/z$:
+\[
+\Gamma_y = \frac{\tfrac{1}{z} - 1}{\tfrac{1}{z} + 1} = \frac{1 - z}{1 + z} = -\,\frac{z-1}{z+1} = -\Gamma.
+\]
+\begin{itemize}
+  \item O ponto da admitância é o \textbf{simétrico pelo centro} do ponto da
+        impedância (rotação de $180^\circ$), sobre o mesmo círculo de $|\Gamma|$.
+  \item Lendo esse novo ponto com a \emph{mesma} fórmula $(1+\Gamma)/(1-\Gamma)$,
+        obtém-se $y$. Ou seja, \textbf{a mesma carta serve de carta de
+        admitância}: círculos de $r$ passam a ser lidos como círculos de $g$, e
+        arcos de $x$ como arcos de $b$.
+\end{itemize}
+
+\begin{ideia}[Truque usado em todo o código]
+Sempre que o programa trabalha ``no plano de admitância'' (toco em paralelo,
+toco duplo), ele chama \fn{gamma_from_z} passando uma \textbf{admitância} e
+\fn{z_from_gamma} para ler uma \textbf{admitância}. As funções são as mesmas;
+só muda a interpretação. Comentários no código lembram isso, como
+\texttt{\# admitancia no ponto (mesma formula (1+g)/(1-g))}.
+\end{ideia}
+
+\begin{exemplo}
+$\Gamma_y = -\Gamma_L = 0{,}36585 - j0{,}29268$ ($\angle = -38{,}66^\circ$), e
+$(1+\Gamma_y)/(1-\Gamma_y) = 1{,}6 - j1{,}2 = y_L$, como esperado.
+\end{exemplo}
+
+\begin{ondecodigo}
+\fn{gamma_admittance_point}\code{(gamma)} retorna \code{-gamma}.
+Usada em \fn{plot_admittance} (botão \textbf{Yc}) e no toco simples em paralelo.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Deslocamento ao longo da linha sem perdas}
+\label{sec:rotacao}
+
+\subsection*{Dedução}
+Medindo a distância $d$ a partir da carga em direção ao gerador, a tensão numa
+linha sem perdas é
+\[
+V(d) = V^+ e^{j\beta d}\left(1 + \Gamma_L e^{-j2\beta d}\right),
+\qquad \beta = \frac{2\pi}{\lambda}.
+\]
+O termo entre parênteses define o coeficiente de reflexão \emph{visto} na
+posição $d$:
+\[
+\boxed{\;\Gamma(d) = \Gamma_L\, e^{-j2\beta d} = \Gamma_L\, e^{-j\,4\pi d/\lambda}\;}
+\]
+Ou seja, andar ao longo da linha \textbf{não muda $|\Gamma|$}, apenas
+\textbf{gira} $\Gamma$ em torno do centro da carta:
+\begin{itemize}
+  \item o expoente é negativo, então, \textbf{rumo ao gerador}, a rotação é
+        \textbf{horária}; rumo à carga, anti-horária;
+  \item o ângulo girado é $4\pi\,d/\lambda$ radianos, ou seja,
+        $\boxed{720^\circ \times d/\lambda}$;
+  \item uma volta completa ($360^\circ$) corresponde a $d = \lambda/2$. A
+        impedância numa linha sem perdas se repete a cada meio comprimento de onda.
+\end{itemize}
+
+A impedância vista na posição $d$ (impedância de entrada) é
+$z_{ent}(d) = \dfrac{1+\Gamma(d)}{1-\Gamma(d)}$.
+
+\subsection*{Comprimento de onda e comprimento elétrico}
+Com velocidade de propagação $v_p = u\cdot c$ ($0<u\le1$, $c = 3\times10^8$\,m/s; $u=1$ é a propagação no vácuo):
+\[
+\lambda = \frac{u\,c}{f}, \qquad \frac{\ell}{\lambda}, \qquad
+\ell_{(^\circ)} = 720^\circ \times \frac{\ell}{\lambda}.
+\]
+
+\begin{exemplo}
+\textbf{$\ell/\lambda$:} $\lambda = \dfrac{0{,}6\cdot3\times10^8}{2\times10^6} = 90$\,m,
+\ $\ell/\lambda = 30/90 = 0{,}3333$, \ $\ell_{(^\circ)} = 240^\circ$.
+
+\textbf{Zent com $\ell/\lambda = 0{,}1$:} rotação de $72^\circ$ no sentido horário:
+$\angle\Gamma_{ent} = 141{,}34^\circ - 72^\circ = 69{,}34^\circ$, \ $|\Gamma_{ent}| = 0{,}468521$,
+\ $z_{ent} = 0{,}8780 + j0{,}9864$.
+\end{exemplo}
+
+\begin{ondecodigo}
+\begin{itemize}
+  \item \fn{compute_lambda}\code{(u, l, f)}: \code{lambda_val = u / f},
+        \code{l_lambda = l / lambda_val}, \code{l_graus = l_lambda * 720}.
+        A \fn{MainWindow} já passa \code{u * 3e8} e \code{f * 1e6} (MHz $\to$ Hz)
+        e só chama a função com $f>0$. Não desenha nada, só calcula.
+  \item \fn{plot_z_ent}\code{(l_lambda)}: \code{new_angle = angle(last_gamma) - radians(l_lambda*720)},
+        \code{new_gamma = abs(last_gamma) * exp(1j*new_angle)}.
+  \item \fn{rotate_gamma_towards_generator} / \fn{rotate_gamma_towards_load}
+        em \arq{smith\_math.py}: $\Gamma\,e^{\mp j4\pi\,\ell/\lambda}$. A primeira é usada no
+        toco duplo (deslocamento $d_1$).
+\end{itemize}
+\end{ondecodigo}
+
+% =====================================================================
+\section{Onda estacionária, SWR e Vmáx/Vmín}
+\label{sec:swr}
+
+Da expressão de $V(d)$, o módulo da tensão é proporcional a $|1+\Gamma(d)|$.
+Como $\Gamma(d)$ percorre um círculo de raio $|\Gamma_L|$:
+\begin{itemize}
+  \item \textbf{máximo de tensão} quando $\Gamma(d)$ é real \textbf{positivo}
+        ($\angle\Gamma = 0^\circ$): $|V|_{max}\propto 1+|\Gamma|$;
+  \item \textbf{mínimo de tensão} quando $\Gamma(d)$ é real \textbf{negativo}
+        ($\angle\Gamma = 180^\circ$): $|V|_{min}\propto 1-|\Gamma|$.
+\end{itemize}
+A razão de onda estacionária é
+\[
+\boxed{\;\text{SWR} = \frac{|V|_{max}}{|V|_{min}} = \frac{1+|\Gamma|}{1-|\Gamma|}\;}
+\qquad (|\Gamma|<1).
+\]
+Como $|\Gamma|$ é constante ao longo da linha, todos os pontos da linha estão no
+\textbf{círculo de SWR}: centro na origem e raio $|\Gamma_L|$. No eixo real
+positivo, esse círculo cruza $r = \text{SWR}$.
+
+\subsection*{Algoritmo de Vmáx/Vmín}
+Dado o ângulo inicial $\phi_0 = \angle\Gamma_L\in[0^\circ,360^\circ)$ e a rotação
+total $R = 720^\circ\cdot\ell/\lambda$ (horária):
+\begin{enumerate}
+  \item O primeiro Vmáx ocorre depois de girar $\phi_0$ graus (até chegar em $0^\circ$).
+  \item O primeiro Vmín ocorre depois de girar $(\phi_0 - 180^\circ)\bmod 360^\circ$
+        (até chegar em $180^\circ$).
+  \item A partir daí, um novo Vmáx (ou Vmín) a cada $360^\circ$ ($\lambda/2$).
+  \item Listam-se todos os cruzamentos $\le R$. Em comprimento de onda, cada
+        ângulo vale $\theta/720^\circ$.
+\end{enumerate}
+
+\begin{exemplo}
+SWR $= (1+0{,}468521)/(1-0{,}468521) = 2{,}763086$.
+
+Com $\ell/\lambda = 0{,}6$: $R = 432^\circ$, $\phi_0 = 141{,}34^\circ$.
+Vmáx em $141{,}34^\circ$ ($0{,}196306\lambda$; o próximo seria $501{,}34^\circ > 432^\circ$).
+Vmín em $(141{,}34-180)\bmod360 = 321{,}34^\circ$ ($0{,}446306\lambda$).
+\end{exemplo}
+
+\begin{ondecodigo}
+\fn{swr_from_gamma} (via \code{skrf.Gamma0_2_swr}); \fn{plot_swr} desenha o
+círculo de raio \code{abs(gamma)}; \fn{compute_vmax_vmin} implementa o
+algoritmo com a função interna \code{crossings(d_first)}, que devolve
+\code{(quantidade, primeiro, até 3 valores)} sem gerar a lista completa. A
+quantidade sai da conta $N = 1 + \lfloor (R - d_1)/360^\circ \rfloor$. A janela
+(\fn{_format_vm_positions}) lista até 3 posições; acima disso mostra as 3
+primeiras, a última ($d_1 + (N-1)\cdot360^\circ$) e a fórmula geral
+$d_n = d_1 + (n-1)\cdot 0{,}5\lambda$. Antes, a lista inteira ia para um
+\code{QLabel}; com linhas muito longas ela tinha milhões de valores e travava o programa.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Parâmetros escalonados radialmente}
+\label{sec:radiais}
+
+Muitas grandezas de uma linha dependem \textbf{só de $|\Gamma|$} (não do
+ângulo). Por isso a carta de Smith tradicional tem réguas na parte de baixo
+(``radially scaled parameters''): cada régua é uma escala de $|\Gamma|$ de 0
+(centro) até 1 (borda), graduada em outra grandeza. Basta medir o raio do
+círculo de SWR com um compasso e transferi-lo para a régua.
+
+O programa desenha essas réguas e calcula os mesmos valores numericamente. Na
+tabela, ``posição'' é a coordenada horizontal em que o valor é marcado na régua
+(negativa = lado esquerdo).
+
+\begin{longtable}{@{}p{3.4cm}p{3.6cm}p{4.4cm}p{2.6cm}@{}}
+\toprule
+\textbf{Grandeza} & \textbf{Fórmula} & \textbf{Posição na régua (inversa)} & \textbf{Exemplo} \\
+\midrule
+\endhead
+SWR & $\dfrac{1+|\Gamma|}{1-|\Gamma|}$ & $x=-\dfrac{s-1}{s+1}$ & 2,7631 \\[6pt]
+dBS & $20\log_{10}\text{SWR}$ & $s = 10^{\text{dBS}/20}$, depois como SWR & 8,828 dB \\[6pt]
+ATTEN. (dB) & $-10\log_{10}|\Gamma|$ & $x = +10^{-A/10}$ & 3,293 dB \\[6pt]
+S.W.R. LOSS COEFF. & $\dfrac{1+|\Gamma|^2}{1-|\Gamma|^2}$ & $x=+\sqrt{\dfrac{L-1}{L+1}}$ & 1,5625 \\[6pt]
+RETURN LOSS (dB) & $-20\log_{10}|\Gamma|$ & $x = -10^{-RL/20}$ & 6,585 dB \\[6pt]
+REFL. COEFF., P & $|\Gamma|^2$ & $x=-\sqrt{P}$ & 0,2195 \\[6pt]
+RFL. LOSS (dB) & $-10\log_{10}(1-|\Gamma|^2)$ & $x=+\sqrt{1-10^{-R/10}}$ & 1,076 dB \\[6pt]
+S.W. PEAK (CONST. P) & $\sqrt{\text{SWR}}$ & $x=+\dfrac{p^2-1}{p^2+1}$ & 1,6623 \\[6pt]
+RFL. COEFF., E ou I & $|\Gamma|$ & $x=-|\Gamma|$ & 0,4685 \\[6pt]
+TRANSM. COEFF., P & $1-|\Gamma|^2$ & $x=+\sqrt{1-P}$ & 0,7805 \\[6pt]
+TRANSM. COEFF., E ou I & $|1+\Gamma|$ & $x = T - 1$ (régua de 0 a 2) & 0,6984 \\
+\bottomrule
+\end{longtable}
+
+Como interpretar algumas delas:
+\begin{itemize}
+  \item \textbf{Return loss}: quantos dB a onda refletida está abaixo da incidente.
+  \item \textbf{ATTEN.}: atenuação \emph{de ida} que uma linha com perdas
+        precisaria ter para reduzir $|\Gamma|$ de 1 até o valor atual (a onda
+        vai e volta, por isso é metade da return loss).
+  \item \textbf{RFL. LOSS}: perda de potência na carga devido ao descasamento
+        (\emph{mismatch loss}).
+  \item \textbf{TRANSM. COEFF. E ou I}: o coeficiente de transmissão é
+        $\tau = 1+\Gamma$ (complexo); o painel mostra o seu módulo $|1+\Gamma|$, a
+        tensão total na carga relativa à incidente, que vai de 0 (curto,
+        $\Gamma=-1$) a 2 (aberto, $\Gamma=+1$). Para cargas resistivas, $\Gamma$ é
+        real e o valor é simplesmente $1+\Gamma$: abaixo de 1 se $R_L<Z_0$ (por
+        exemplo, $R_L=25\,\Omega$ com $Z_0=100\,\Omega$ dá $\Gamma=-0{,}6$ e $0{,}4$) e
+        acima de 1 se $R_L>Z_0$. Na régua, as retas verticais em $\mp|\Gamma|$
+        marcam $1\mp|\Gamma|$, o mínimo e o máximo dessa grandeza ao longo da linha.
+        No manual do usuário, por pedido do orientador, a fórmula é escrita como
+        $1+\Gamma$, sem o módulo; o texto logo depois explica que o programa soma 1
+        ao $\Gamma$ complexo e só então tira o módulo (diferente de $1+|\Gamma|$, que
+        ficaria sempre entre 1 e 2).
+\end{itemize}
+
+\begin{ondecodigo}
+\begin{itemize}
+  \item As fórmulas diretas e inversas estão em \arq{smith\_math.py}
+        (\fn{return_loss_db}, \fn{gamma_mag_from_return_loss_db}, \fn{attenuation_db}, \ldots).
+  \item As réguas são desenhadas em \fn{_draw_linear_scales}, que passa a função
+        inversa como \code{x_of_value} para \fn{_tick_row} (\S\ref{sec:reguas}).
+  \item O painel ``Parâmetros Escalonados Radialmente'' é preenchido por
+        \fn{MainWindow._update_reta_legend}, que chama essas mesmas funções de
+        \arq{smith\_math.py} (o painel e as réguas usam exatamente as mesmas
+        fórmulas). Os casos $|\Gamma|=0$ e $|\Gamma|=1$ dão divisão por zero ou
+        logaritmo de zero; dentro de \code{np.errstate} eles viram infinito e o
+        painel mostra ``$\infty$''.
+  \item O botão \textbf{Parâmetros} desenha duas retas verticais tracejadas em
+        $x=\pm|\Gamma|$ do eixo real até a 3.ª régua (\fn{draw_vertical_guides_for_swr}).
+\end{itemize}
+\end{ondecodigo}
+
+% =====================================================================
+\section{Linha com perdas}
+\label{sec:perdas}
+
+Com perdas, a constante de propagação é complexa: $\gamma = \alpha + j\beta$
+($\alpha$ em Np/m, $\beta$ em rad/m). Repetindo a dedução da \S\ref{sec:rotacao}
+com $j\beta \to \alpha + j\beta$:
+\[
+\boxed{\;\Gamma(z) = \Gamma_L\, e^{-2(\alpha + j\beta) z}
+       = \underbrace{\Gamma_L\, e^{-2\alpha z}}_{\text{módulo encolhe}}
+         \;\underbrace{e^{-j2\beta z}}_{\text{gira (horário)}}\;}
+\]
+O ponto $\Gamma$ gira e se aproxima do centro ao mesmo tempo, descrevendo uma
+\textbf{espiral logarítmica}. Linhas longas e com perdas ``escondem'' a carga:
+a entrada tende a $Z_0$.
+
+Para a curva ficar suave mesmo quando $\beta z$ é grande (muitas voltas), o número de
+pontos é proporcional ao número de voltas ($\approx 150$ pontos por volta):
+\[
+N = \min\!\Big(8000,\ \max\!\Big(200,\ \Big\lfloor\frac{2\beta z}{2\pi}\cdot150\Big\rfloor + 200\Big)\Big).
+\]
+
+\begin{exemplo}
+Com os padrões $z = 1$\,m, $\alpha = 0{,}02$, $\beta = 1$:
+$|\Gamma(z)| = 0{,}468521\,e^{-0{,}04} = 0{,}450150$;
+$\angle\Gamma(z) = 141{,}34^\circ - 2\cdot1\cdot1\,\text{rad} = 141{,}34^\circ - 114{,}59^\circ = 26{,}75^\circ$;
+$z_{ent} = 2{,}0000 + j1{,}0164$.
+\end{exemplo}
+
+\begin{ondecodigo}
+\fn{lossy_line_gamma}\code{(gamma_l, alpha, beta, z_array)} em \arq{smith\_math.py}
+(fórmula fechada em NumPy; o comentário no código explica por que não se usou
+\code{skrf.media}). \fn{plot_lossy_reflection} limita \code{z} a 100\,m,
+calcula $N$, gera \code{np.linspace(0, z, N)} e desenha a espiral em
+\textit{crimson}.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Interseção de dois círculos}
+\label{sec:intersecao}
+
+Toco simples e toco duplo precisam encontrar onde dois círculos se cruzam. Dados
+os círculos $(c_1, r_1)$ e $(c_2, r_2)$ com centros no plano complexo e
+$d = |c_2 - c_1|$:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.6]
+  \coordinate (C1) at (0,0); \coordinate (C2) at (2.2,0);
+  \draw[thick, azulufpa] (C1) circle (1.5);
+  \draw[thick, laranja] (C2) circle (1.2);
+  \fill (C1) circle (0.03) node[below left]{$c_1$};
+  \fill (C2) circle (0.03) node[below right]{$c_2$};
+  % a = (r1^2 - r2^2 + d^2)/(2d) = (2.25-1.44+4.84)/4.4 = 1.2841 ; h = sqrt(2.25-1.649)=0.7753
+  \coordinate (M) at (1.2841,0);
+  \coordinate (P1) at (1.2841,0.7753); \coordinate (P2) at (1.2841,-0.7753);
+  \draw[dashed] (C1) -- (C2);
+  \draw[|<->|, black!60] (0,-0.25) -- node[below, font=\footnotesize]{$a$} (1.2841,-0.25);
+  \draw[dashed] (P1) -- (P2);
+  \draw[<->, black!60] (1.40,0) -- node[right, font=\footnotesize]{$h$} (1.40,0.7753);
+  \draw (C1) -- node[above left, font=\footnotesize]{$r_1$} (P1);
+  \draw (C2) -- node[above right, font=\footnotesize]{$r_2$} (P1);
+  \fill[red] (P1) circle (0.04) node[above left=1pt, fill=white, inner sep=1pt]{$P_1$};
+  \fill[red] (P2) circle (0.04) node[below left=1pt, fill=white, inner sep=1pt]{$P_2$};
+  \fill (M) circle (0.025) node[above left=1pt, font=\footnotesize, fill=white, inner sep=1pt]{$m$};
+\end{tikzpicture}
+\caption{Geometria da interseção de dois círculos.}
+\end{figure}
+
+\begin{enumerate}
+  \item Se $d > r_1+r_2$ (muito afastados), $d < |r_1-r_2|$ (um dentro do outro)
+        ou $d=0$ (concêntricos): não há interseção.
+  \item Pelos dois triângulos retângulos: $r_1^2 = a^2 + h^2$ e $r_2^2 = (d-a)^2 + h^2$.
+        Subtraindo: $\displaystyle a = \frac{r_1^2 - r_2^2 + d^2}{2d}$, \quad $h = \sqrt{r_1^2 - a^2}$.
+  \item Ponto médio $m = c_1 + a\,\hat{e}$, com $\hat{e} = (c_2-c_1)/d$.
+  \item A direção perpendicular a $\hat{e}$ é $j\hat{e}$ (multiplicar por $j$ gira $90^\circ$).
+        As interseções são $P_{1,2} = m \pm h\,j\hat{e}$.
+\end{enumerate}
+
+\begin{ondecodigo}
+\fn{circle_intersections}\code{(c1, r1, c2, r2)} em \arq{smith\_math.py}
+devolve uma lista com 0, 1 ou 2 números complexos. Usar números complexos para
+os pontos do plano deixa a rotação de $90^\circ$ trivial: \code{perp = 1j * dir_vec}.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Casamento por toco simples}
+\label{sec:toco_simples}
+
+\subsection*{Ideia física}
+Queremos que o gerador ``veja'' $Z_0$ ($\Gamma=0$). Um \textbf{toco} é um pedaço de
+linha terminado em curto ou aberto. Como não tem carga resistiva, sua entrada é
+\textbf{puramente reativa} ($jx_s$ em série ou $jb_s$ em paralelo). O método:
+\begin{enumerate}
+  \item andar uma distância $D$ da carga rumo ao gerador (rotação horária sobre o
+        círculo de SWR) até um ponto em que a parte real seja \textbf{exatamente 1}
+        ($r=1$ para toco em série, $g=1$ para toco em paralelo);
+  \item nesse ponto, $z = 1 + jx$ (ou $y = 1 + jb$); colocar um toco que forneça
+        $-jx$ (ou $-jb$) e cancele a parte imaginária. O resultado é $1$: casado.
+\end{enumerate}
+
+\subsection*{Passo 1: encontrar os pontos (interseção SWR $\times$ círculo unitário)}
+O círculo de SWR (centro 0, raio $|\Gamma|$) é interceptado com o círculo
+$r=1$ (centro $0{,}5$, raio $0{,}5$). No paralelo, o círculo $g=1$ tem a mesma
+forma, pela \S\ref{sec:admitancia}. Há uma solução fechada simples: das equações
+$u^2+v^2=|\Gamma|^2$ e $(u-\tfrac12)^2+v^2=\tfrac14$, subtraindo, vem $u=|\Gamma|^2$, logo
+\[
+\Gamma_{A,B} = |\Gamma|^2 \pm j\,|\Gamma|\sqrt{1-|\Gamma|^2},
+\qquad
+x\ (\text{ou } b) = \pm\frac{2|\Gamma|}{\sqrt{1-|\Gamma|^2}}.
+\]
+O código usa a rotina genérica \fn{circle_intersections}, mas o resultado é o mesmo.
+Há sempre duas soluções (A e B), simétricas em relação ao eixo real.
+
+\subsection*{Passo 2: distância $D$ até o toco}
+$D$ é o ângulo percorrido \textbf{no sentido horário} do ponto de partida até o
+ponto de interseção, dividido por $720^\circ$:
+\[
+D = \frac{(\phi_{partida} - \phi_{A/B}) \bmod 360^\circ}{720^\circ}.
+\]
+O ponto de partida é $\Gamma_L$ (série) ou $-\Gamma_L$ (paralelo, plano de admitância).
+
+\subsection*{Passo 3: comprimento $L_t$ do toco}
+O toco é ele próprio uma linha: começa na terminação e, à medida que se anda
+rumo à sua entrada, seu ponto gira (horário) sobre a \textbf{borda} da carta.
+O ponto de chegada é $\Gamma_s = (jb_s - 1)/(jb_s + 1)$ (ou com $x_s$). O ponto de
+partida depende da terminação e do plano:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lllc@{}}
+\toprule
+\textbf{Conexão} & \textbf{Terminação} & \textbf{Raciocínio} & \textbf{Ponto de partida} \\
+\midrule
+Paralelo (admitância) & Curto  & $y=\infty \Rightarrow \Gamma_y=+1$ & $0^\circ$ \\
+Paralelo (admitância) & Aberto & $y=0 \Rightarrow \Gamma_y=-1$     & $180^\circ$ \\
+Série (impedância)    & Curto  & $z=0 \Rightarrow \Gamma=-1$       & $180^\circ$ \\
+Série (impedância)    & Aberto & $z=\infty \Rightarrow \Gamma=+1$  & $0^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{Ponto de referência do toco (marcado com um ``x'' laranja na carta).}
+\end{table}
+
+\[
+L_t = \frac{(\phi_{ref} - \angle\Gamma_s) \bmod 360^\circ}{720^\circ}.
+\]
+
+\begin{exemplo}[Exemplo: toco em paralelo, curto-circuito]
+$|\Gamma| = 0{,}468521$, então os pontos de $g=1$ estão em
+$0{,}21951 \pm j0{,}41392$ ($\pm 62{,}07^\circ$), onde $y = 1 \pm j1{,}0607$.
+Partida: $\angle(-\Gamma_L) = 321{,}34^\circ$.
+
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $D$ & $L_t$ & $y_s$ \\
+\midrule
+Solução A & $(321{,}34-62{,}07)/720 = 0{,}3601\lambda$ & $0{,}1203\lambda$ & $-j1{,}0607$ \\
+Solução B & $(321{,}34-297{,}93)/720 = 0{,}0325\lambda$ & $0{,}3797\lambda$ & $+j1{,}0607$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Resultados das quatro combinações (calculados pelo programa):
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Combinação} & $D_A$ & $L_A$ & $D_B$ & $L_B$ \\
+\midrule
+Paralelo / curto  & 0,3601 & 0,1203 & 0,0325 & 0,3797 \\
+Paralelo / aberto & 0,3601 & 0,3703 & 0,0325 & 0,1297 \\
+Série / curto     & 0,1101 & 0,3703 & 0,2825 & 0,1297 \\
+Série / aberto    & 0,1101 & 0,1203 & 0,2825 & 0,3797 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Repare que trocar curto por aberto soma ou subtrai $0{,}25\lambda$ do
+comprimento do toco: um quarto de onda transforma curto em aberto.
+\end{exemplo}
+
+\begin{ondecodigo}
+Toda a lógica está em \fn{_plot_single_stub}\code{(is_parallel, ref_point, ref_angle_deg)};
+os quatro métodos públicos (\fn{plot_toco_parallel_short}, \ldots) só passam o
+tipo e o ponto de referência da tabela acima. A diferença angular horária é
+\fn{clockwise_angle_diff}\code{(from, to)}, que retorna \texttt{(from - to) \% 360}. A reatância/susceptância
+do toco vira ponto da carta com \fn{gamma_of_susceptance} / \fn{gamma_of_reactance}
+(mesma fórmula $(jb-1)/(jb+1)$; os dois nomes existem só por clareza).
+\end{ondecodigo}
+
+% =====================================================================
+\section{Casamento por toco duplo}
+\label{sec:toco_duplo}
+
+\subsection*{Configuração física}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[thick] (0,0) -- (10,0); \draw[thick] (0,-0.6) -- (10,-0.6);
+  \node[draw, fill=black!8, minimum width=1cm, minimum height=1cm] at (10.6,-0.3) {$Y_L$};
+  \node[left] at (0,-0.3) {Gerador};
+  \draw[thick, red] (3.5,0) -- (3.5,1.3) -- (3.9,1.3) -- (3.9,0);
+  \node[red, above] at (3.7,1.3) {toco 2};
+  \draw[thick, teal] (7.0,0) -- (7.0,1.3) -- (7.4,1.3) -- (7.4,0);
+  \node[teal, above] at (7.2,1.3) {toco 1};
+  \draw[<->] (3.7,-1.0) -- node[below]{$d_2$} (7.2,-1.0);
+  \draw[<->] (7.2,-1.0) -- node[below]{$d_1$} (10,-1.0);
+\end{tikzpicture}
+\caption{Dois tocos em paralelo, em curto, em posições fixas.}
+\end{figure}
+A vantagem do toco duplo é que as posições dos tocos são \textbf{fixas}; só os
+comprimentos são ajustados. O preço é que nem toda carga pode ser casada (região proibida).
+
+\subsection*{Preparação: levar $y_L$ até o plano do toco 1}
+\[
+\Gamma^{(1)} = \Gamma(y_L)\,e^{-j4\pi d_1/\lambda}, \qquad y_L^{(1)} = \frac{1+\Gamma^{(1)}}{1-\Gamma^{(1)}}.
+\]
+É a rotação horária da \S\ref{sec:rotacao}, feita no plano de admitância.
+
+\subsection*{Raciocínio de trás para frente}
+\begin{enumerate}
+  \item \textbf{No plano do toco 2}, depois do toco: queremos $y = 1$. O toco só
+        soma susceptância, então \emph{antes} dele a admitância precisa estar no
+        círculo \textbf{$g = 1$} (centro $0{,}5$, raio $0{,}5$).
+  \item \textbf{Trazendo esse círculo para o plano do toco 1} (andar $d_2$ rumo à
+        carga = girar \textbf{anti-horário} por $\theta = 4\pi d_2/\lambda$): o círculo
+        $g=1$ vira o \textbf{círculo rotacionado}, de centro $0{,}5\,e^{j\theta}$ e raio $0{,}5$.
+  \item \textbf{No plano do toco 1}: o toco 1 soma susceptância a $y_L^{(1)}$, o
+        que mantém $g$ constante. Ou seja, $y_L^{(1)}$ desliza sobre seu
+        \textbf{círculo de condutância constante} (centro $\tfrac{g_L}{g_L+1}$, raio $\tfrac{1}{g_L+1}$)
+        até tocar o círculo rotacionado: pontos \textbf{P1} e \textbf{P2}.
+\end{enumerate}
+
+\subsection*{Os 4 passos implementados}
+\begin{description}[style=nextline]
+  \item[Passo 1 -- círculos e região proibida] Desenha o círculo $g=1$
+    (vermelho, toco 2), o círculo rotacionado (azul-petróleo, toco 1), o ponto
+    $y_L^{(1)}$ (magenta) e hachura a região proibida. Se $d_1\neq0$, mostra também o arco
+    de SWR percorrido da carga até o toco 1.
+  \item[Passo 2 -- P1 e P2] Círculo $g = g_L$ (azul, tracejado), interseção com
+    o círculo rotacionado:
+    \[ b_{s1} = \operatorname{Im}(P) - \operatorname{Im}(y_L^{(1)}). \]
+  \item[Passo 3 -- P1' e P2'] Gira P1 e P2 \textbf{horário} por $\theta$ (andar
+    $d_2$ rumo ao gerador): $P' = P\,e^{-j\theta}$. Por construção, $P'$ cai sobre o
+    círculo $g=1$, isto é, $P' = 1 + jb'$, e o toco 2 deve fornecer
+    \[ b_{s2} = -\operatorname{Im}(P'). \]
+  \item[Passo 4 -- comprimentos] Para um toco em \textbf{curto} (partida em
+    $\Gamma=+1$, ângulo $0$), girando horário até $\Gamma(jb) = (jb-1)/(jb+1)$:
+    \[
+    \boxed{\;L = \frac{\big(-\angle\Gamma(jb)\big) \bmod 2\pi}{4\pi}\;}\quad[\lambda].
+    \]
+\end{description}
+
+\subsection*{Região proibida: dedução}
+Os círculos de $g$ constante crescem para a esquerda à medida que $g$ diminui
+e todos tocam $\Gamma=+1$. Para $g$ muito grande, o círculo de $g$ fica pequeno,
+junto de $\Gamma=+1$, e pode não alcançar o círculo rotacionado. O valor limite é
+aquele em que os dois ficam \textbf{tangentes por fora}: distância entre centros
+igual à soma dos raios.
+
+Círculo de $g$: centro $c = 1 - R$ (real), raio $R = \tfrac{1}{g+1}$. Círculo
+rotacionado: centro $\tfrac12 e^{j\theta}$, raio $\tfrac12$.
+\[
+\Big|c - \tfrac12 e^{j\theta}\Big|^2 = \Big(R + \tfrac12\Big)^2
+\;\Rightarrow\;
+(1-R)^2 - (1-R)\cos\theta + \tfrac14 = R^2 + R + \tfrac14
+\;\Rightarrow\;
+\boxed{R_f = \frac{1-\cos\theta}{3-\cos\theta}}
+\]
+e, como $g = \tfrac{1}{R} - 1$:
+\[
+\boxed{g_{crit} = \frac{2}{1-\cos\theta} = \frac{1}{\sin^2(\theta/2)}}
+\]
+Toda carga com $g^{(1)} > g_{crit}$ (dentro do círculo de centro $1-R_f$ e raio
+$R_f$) é impossível de casar com esse $d_2$.
+
+\begin{exemplo}[Exemplo: toco duplo com os valores padrão]
+$y_L = (40+j25)/50 = 0{,}8+j0{,}5$, \ $d_1 = 0$, \ $d_2 = 0{,}4\lambda$
+$\Rightarrow \theta = 288^\circ$ (equivale a $72^\circ$ horário).
+
+Região proibida: $R_f = 0{,}25678$, centro $0{,}74322$, $g_{crit} = 2{,}8944$.
+Como $g=0{,}8 < 2{,}8944$, há solução.
+
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{Solução A} & \textbf{Solução B} \\
+\midrule
+P (passo 2)            & $0{,}8 - j2{,}6708$ & $0{,}8 - j0{,}0820$ \\
+$b_{s1}$               & $-3{,}1708$ & $-0{,}5820$ \\
+P$'$ (passo 3)         & $1 + j2{,}9944$ & $1 - j0{,}2417$ \\
+$b_{s2}$               & $-2{,}9944$ & $+0{,}2417$ \\
+$L_{s1}$ (passo 4)     & $0{,}0486\lambda$ & $0{,}1661\lambda$ \\
+$L_{s2}$ (passo 4)     & $0{,}0513\lambda$ & $0{,}2877\lambda$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{exemplo}
+
+\begin{ondecodigo}
+\fn{plot_double_stub_step}\code{(step, yL_norm, d1, d2)} limpa o desenho anterior,
+faz a rotação de $d_1$ e chama, cumulativamente, \fn{_ds_step1} até
+\fn{_ds_stepN}. Os pontos P e P$'$ ficam em \code{_ds_intersect_gamma} e
+\code{_ds_prime_gamma} para os passos seguintes. Região proibida:
+\fn{double_stub_forbidden_region}\code{(theta)}, que devolve \code{(r_f, cx_f, g_boundary)}.
+Comprimento: \fn{short_stub_length_from_susceptance}.
+\end{ondecodigo}
+
+% =====================================================================
+\section{Ferramenta de ângulo}
+\label{sec:mat_angulo}
+
+Duas retas saem da origem com ângulos $\alpha_{ref}$ (Referência) e
+$\alpha_{alvo}$ (Alvo). A diferença é medida num sentido fixo:
+\[
+\Delta = \begin{cases}
+(\alpha_{ref} - \alpha_{alvo}) \bmod 360^\circ & \text{sentido Gerador (horário)}\\
+(\alpha_{alvo} - \alpha_{ref}) \bmod 360^\circ & \text{sentido Carga (anti-horário)}
+\end{cases},
+\qquad \frac{\ell}{\lambda} = \frac{\Delta}{720^\circ}.
+\]
+Implementado em \fn{_update_angle_result} usando \fn{clockwise_angle_diff}.
+
+% =====================================================================
+\section{Coordenada sob o mouse}
+
+A cada movimento do mouse, a posição $(x,y)$ na carta é tratada como
+$\Gamma = x + jy$. Se $|\Gamma| < 1$, mostra-se $z = (1+\Gamma)/(1-\Gamma)$ no rótulo ao lado
+dos botões (\fn{format_smith_coordinates}). Fora do disco, mostra ``z = —''.

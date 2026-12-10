@@ -1,0 +1,223 @@
+\chapter{Bibliotecas e ferramentas utilizadas}
+\label{cap:bibliotecas}
+
+O programa usa cinco bibliotecas Python de terceiros e mais algumas ferramentas
+de build. A tabela abaixo resume tudo; as seções seguintes detalham cada uma.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Biblioteca} & \textbf{Versão na venv} & \textbf{Papel no SmithPy} \\
+\midrule
+PySide6     & 6.11.1 & Interface gráfica (janelas, botões, campos, layouts, PDF da ajuda). \\
+PyQtGraph   & 0.14.0 & Desenho interativo da carta (curvas, pontos, textos, zoom/arraste). \\
+scikit-rf   & 2.0.1  & Fórmulas de RF: $Z\leftrightarrow\Gamma$, SWR, dB. \\
+NumPy       & 2.4.6  & Números complexos e cálculos vetorizados. \\
+Matplotlib  & 3.11.0 & \emph{Somente} na exportação de imagens rasterizadas/PDF. \\
+\midrule
+PyInstaller & --     & Gera o executável \texttt{SmithPy.exe} (instalado pelo \arq{build.bat}). \\
+Inno Setup  & 6 ou 7 & Gera o instalador \texttt{SmithPy\_Setup.exe}. \\
+MiKTeX / latexmk & -- & Compila os PDFs da Ajuda (e este documento). \\
+\bottomrule
+\end{tabularx}
+\caption{Bibliotecas e ferramentas. As versões são as instaladas na \texttt{venv} do projeto.}
+\end{table}
+
+\begin{ideia}[Versões fixas no \texttt{requirements.txt}]
+O arquivo fixa exatamente as versões da tabela (por exemplo
+\code{pyqtgraph==0.14.0}). Assim, uma instalação nova, por exemplo ao rodar o
+\arq{build.bat} em outro computador, usa as mesmas versões com que o programa
+foi testado. Para atualizar uma biblioteca, troque o número no arquivo e teste o
+programa antes de gerar o instalador.
+\end{ideia}
+
+% ---------------------------------------------------------------------
+\section{PySide6 (Qt 6 para Python)}
+
+\textbf{O que é:} PySide6 é a ligação oficial da Qt Company entre o
+\emph{framework} Qt~6 (C++) e o Python. O Qt fornece janelas, botões, campos de
+texto, layouts automáticos, folhas de estilo e muito mais.
+
+\textbf{Por que foi escolhida:} é multiplataforma, tem licença LGPL (gratuita) e
+é a base sobre a qual o PyQtGraph funciona.
+
+\textbf{Classes usadas no projeto e para quê:}
+
+\begin{longtable}{@{}p{4.2cm}p{10.8cm}@{}}
+\toprule
+\textbf{Classe} & \textbf{Uso} \\
+\midrule
+\endhead
+\code{QApplication} & Objeto único que roda o ``laço de eventos'' (\code{app.exec()}). Criado em \code{__main__}. \\
+\code{QWidget} & Classe base das janelas \fn{MainWindow} e \fn{StartWindow}. \\
+\code{QVBoxLayout}, \code{QHBoxLayout} & Organizam os widgets em colunas e linhas e redimensionam tudo automaticamente. \\
+\code{QGroupBox} & As ``caixas'' com título (Impedância, Linha de Transmissão, \ldots). \\
+\code{QLineEdit} & Campos de texto para os valores numéricos. \\
+\code{QPushButton} & Botões; com \code{setCheckable(True)} viram botões liga/desliga (Ângulo, Apagar, Parâmetros, $\rightleftarrows$). \\
+\code{QComboBox} & Menus Série/Paralelo e Curto/Aberto do toco simples. \\
+\code{QSlider} & Controle deslizante de zoom (100 a 1000). \\
+\code{QLabel} & Textos e imagens (logos, figura do toco). Aceita HTML simples, por isso \code{R<sub>L</sub>} vira R\textsubscript{L}. \\
+\code{QFrame} & Moldura que junta rótulo + campo num ``campo único'' (\fn{_li}). \\
+\code{QScrollArea} & Deixa o painel esquerdo rolável. \\
+\code{QMessageBox} & Pop-ups de aviso de valor inválido. \\
+\code{QDialog}, \code{QListWidget} & Janela de Ajuda com a lista de tópicos. \\
+\code{QPdfDocument}, \code{QPdfView} & Módulo \code{QtPdf}: abre e mostra os PDFs do manual dentro do programa. \\
+\code{QPixmap}, \code{QIcon} & Carregar imagens e o ícone do programa. \\
+\code{QTimer} & Temporizador de disparo único usado para adiar a reescala dos textos no zoom (\S\ref{sec:reescala}). \\
+\code{QFileDialog} & Diálogo ``Salvar como'' da exportação. \\
+\code{QPainter}, \code{QImage} & Desenho ``à mão'': a imagem exportada (painel + carta + legenda) é montada com um \code{QPainter} sobre um \code{QImage} (\S\ref{sec:export}). \\
+\code{QSvgRenderer} & Módulo \code{QtSvg}: desenha os logos vetoriais da FEEB e do GEDAE na tela inicial, na resolução exata da tela. \\
+\code{QSvgGenerator} & Módulo \code{QtSvg}: gera o arquivo SVG da exportação; tudo o que um \code{QPainter} desenha nele vira vetor. \\
+\code{Qt}, \code{QPointF}, \code{QRectF}, \code{QColor}, \code{QBrush}, \code{QFont} & Constantes (alinhamentos, botões do mouse), pontos/retângulos, cores, pincéis e fontes. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Sinais e slots.} O Qt usa um mecanismo de eventos chamado
+\emph{sinais e slots}: um widget emite um sinal (por exemplo, \code{clicked}) e
+qualquer função ligada a ele é chamada. Todo o programa segue esse padrão:
+
+\begin{lstlisting}
+self.plot_button = QPushButton("Zc")
+self.plot_button.clicked.connect(self.plot)   # clicar -> chama MainWindow.plot()
+self.zoom_slider.valueChanged.connect(self.on_zoom_changed)
+\end{lstlisting}
+
+\textbf{Folhas de estilo (QSS).} A aparência (cores, bordas arredondadas,
+fontes) é definida com uma sintaxe parecida com CSS, passada em
+\code{self.setStyleSheet("""...""")}. Os detalhes estão na \S\ref{sec:estilo}.
+
+% ---------------------------------------------------------------------
+\section{PyQtGraph}
+
+\textbf{O que é:} biblioteca de gráficos científicos construída sobre o
+\emph{Graphics View Framework} do Qt. Cada elemento desenhado (curva, ponto,
+texto) é um objeto independente numa ``cena'' e pode ser movido, alterado ou
+removido sem redesenhar o resto.
+
+\textbf{Por que foi escolhida (em vez do matplotlib):} o matplotlib redesenha a
+figura inteira a cada mudança, o que deixava o zoom e o arraste da carta lentos,
+já que ela tem milhares de segmentos e centenas de rótulos. O PyQtGraph
+só repinta o que é necessário e usa o motor do Qt.
+
+\textbf{Conceitos importantes:}
+\begin{description}[style=nextline]
+  \item[\code{PlotWidget}] Widget pronto que contém um \code{PlotItem} (eixos +
+    área de plotagem). A classe \fn{SmithChartView} \emph{herda} de
+    \code{PlotWidget}; por isso ela já é um widget que pode ser colocado no
+    layout da janela.
+  \item[\code{ViewBox}] A área retangular onde os dados são desenhados. Ela
+    controla o intervalo visível (\code{setRange}), o travamento de proporção
+    (\code{setAspectLocked}) e os eventos de mouse. O projeto usa uma subclasse,
+    \fn{SmithViewBox}, para personalizar zoom e cliques (\S\ref{sec:viewbox}).
+  \item[\code{PlotCurveItem}] Uma polilinha (sequência de pontos ligados).
+    Todos os círculos e retas da carta são \code{PlotCurveItem}.
+  \item[\code{ScatterPlotItem}] Marcadores (bolinha, ``x'') como o ponto de $\Gamma_L$.
+  \item[\code{TextItem}] Texto posicionado em coordenadas de dados. O projeto
+    estende essa classe em \fn{RotatedTextItem}.
+  \item[\code{ArrowItem}] Pontas de seta (setas do toco duplo, seta ``CENTER'').
+  \item[\code{exporters}] \code{ImageExporter} (imagem) e \code{SVGExporter} (vetorial).
+\end{description}
+
+\textbf{Sistema de coordenadas:} o \code{ViewBox} trabalha em coordenadas de
+\emph{dados}. No SmithPy, as coordenadas de dados são diretamente
+$(\operatorname{Re}\Gamma, \operatorname{Im}\Gamma)$. Desenhar o ponto $\Gamma$
+é literalmente colocar um marcador em $(x,y)=(\operatorname{Re}\Gamma,\operatorname{Im}\Gamma)$.
+A conversão para pixels (coordenadas de \emph{cena}) é feita pelo Qt; quando o
+código precisa dela (teste de clique), usa \code{viewbox.mapViewToScene}.
+
+% ---------------------------------------------------------------------
+\section{scikit-rf (\texttt{skrf})}
+
+\textbf{O que é:} biblioteca de engenharia de radiofrequência e micro-ondas
+(redes de parâmetros S, calibração, linhas de transmissão).
+
+\textbf{Uso no projeto:} apenas \textbf{dois submódulos} e seis funções, todas
+chamadas a partir de \arq{smith\_math.py}. O código-fonte delas foi verificado
+na versão instalada:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Função do scikit-rf} & \textbf{O que calcula} \\
+\midrule
+\code{tlineFunctions.zl_2_Gamma0(z0, zl)} & $\Gamma = \dfrac{z_l - z_0}{z_l + z_0}$ (apelido de \code{load_impedance_2_reflection_coefficient}) \\
+\code{tlineFunctions.Gamma0_2_zl(z0, Gamma)} & $z = z_0\dfrac{1+\Gamma}{1-\Gamma}$ (apelido de \code{reflection_coefficient_2_input_impedance}) \\
+\code{tlineFunctions.Gamma0_2_swr(Gamma)} & $\text{SWR}=\dfrac{1+|\Gamma|}{1-|\Gamma|}$ \\
+\code{mathFunctions.magnitude_2_db(m)} & $20\log_{10} m$ \\
+\code{mathFunctions.db_2_magnitude(d)} & $10^{d/20}$ \\
+\code{mathFunctions.complex_2_magnitude(z)} & $|z|$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Detalhe importante:} as funções do scikit-rf \emph{sempre} devolvem um
+array NumPy, mesmo quando recebem um único número. Por isso \arq{smith\_math.py}
+tem o auxiliar \fn{_match_shape}: se a entrada era um escalar, ele devolve um
+\code{complex} comum; se era um array, devolve o array. Assim o restante do
+código pode chamar \code{sm.gamma_from_z(0.4+0.3j)} e receber um número, ou
+\code{sm.gamma_from_z(array)} e receber um array.
+
+\begin{ideia}[Por que usar scikit-rf se as fórmulas são simples?]
+As fórmulas caberiam em uma linha de NumPy. Usar a biblioteca padrão da área
+dá \textbf{credibilidade} ao motor de cálculo (fórmulas testadas pela comunidade)
+e trata casos-limite: $z_l=\infty$ e $\Gamma=1$ são substituídos por números
+muito grandes/próximos para evitar divisão por zero. No texto do TC, isso
+permite dizer que ``o motor matemático é baseado em scikit-rf''.
+\end{ideia}
+
+% ---------------------------------------------------------------------
+\section{NumPy}
+
+\textbf{O que é:} a biblioteca de arrays numéricos do Python.
+
+\textbf{Uso no projeto:}
+\begin{itemize}
+  \item \textbf{Números complexos:} \code{np.angle} (ângulo de $\Gamma$),
+        \code{np.real}/\code{np.imag}, \code{abs} (módulo), \code{np.exp(1j*theta)} (rotação).
+  \item \textbf{Vetorização:} em vez de calcular ponto a ponto num laço, o código
+        cria um array com 4000 valores de reatância (\code{np.linspace(-50, 50, 4000)})
+        e converte todos de uma vez para $\Gamma$. É assim que cada círculo da carta é gerado.
+  \item \textbf{Curvas agrupadas:} vários segmentos desconectados viram uma única
+        curva, com um array \code{connect} que marca onde ``levantar a caneta''
+        (\S\ref{sec:multicurva}).
+  \item \textbf{Geometria:} \code{np.hypot}, \code{np.arctan2}, \code{np.degrees},
+        \code{np.clip}, \code{np.sqrt}.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Matplotlib}
+
+Na versão atual, o matplotlib é usado \textbf{apenas} em \arq{smith\_export.py},
+para salvar PNG/JPEG/TIFF/BMP/PDF com um DPI controlado (450). O PyQtGraph
+gera a imagem da carta, e o matplotlib só ``embrulha'' essa imagem num arquivo
+com a resolução certa (\S\ref{sec:export}). O \code{import matplotlib} fica
+\emph{dentro} da função de exportação, então a biblioteca só é carregada quando
+o usuário salva uma imagem e não atrasa a abertura do programa.
+
+% ---------------------------------------------------------------------
+\section{Biblioteca padrão do Python}
+
+\begin{itemize}
+  \item \code{os}: montar caminhos de arquivos (\code{os.path.join}), verificar existência.
+  \item \code{sys}: \code{sys.argv}, \code{sys.platform}, \code{sys.frozen} e
+        \code{sys._MEIPASS} (detectar se está rodando como executável PyInstaller).
+  \item \code{ctypes}: chamar uma função da API do Windows para o ícone da barra
+        de tarefas (\S\ref{sec:inicio}).
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Ferramentas de build}
+
+\begin{description}[style=nextline]
+  \item[PyInstaller] Analisa os \code{import}s do programa, copia o interpretador
+    Python, as bibliotecas e os arquivos de dados para uma pasta
+    (\texttt{dist/SmithPy/}) com um \texttt{SmithPy.exe}. Configurado em \arq{SmithPy.spec}.
+  \item[Inno Setup] Empacota a pasta \texttt{dist/SmithPy/} num instalador
+    Windows. Configurado em \arq{installer.iss}.
+  \item[LaTeX (MiKTeX + latexmk)] Compila os capítulos da Ajuda em PDFs
+    individuais (\texttt{manual/latex/topico\_*.tex}).
+\end{description}
+Detalhes no Capítulo~\ref{cap:build}.
